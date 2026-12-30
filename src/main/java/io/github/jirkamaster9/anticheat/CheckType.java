@@ -31,7 +31,8 @@ public enum CheckType {
     AIM_PRECISION(Part.HUMAN_INPUT, "aims with a machine's precision"),
     AIM_SNAP(Part.HUMAN_INPUT, "snaps to targets and back"),
     MENU_LEAP(Part.HUMAN_INPUT, "jumps between far menu slots too quickly"),
-    MENU_RHYTHM(Part.HUMAN_INPUT, "clicks menu slots with a machine's rhythm");
+    MENU_RHYTHM(Part.HUMAN_INPUT, "clicks menu slots with a machine's rhythm"),
+    MOUSE_STEP(Part.HUMAN_INPUT, "turns by amounts its own mouse cannot make");
 
     public enum Part {
         MODIFIED_CLIENT, HUMAN_INPUT
