@@ -12,6 +12,7 @@ public final class Checks {
         ArmorCheck::new,
         EatCheck::new,
         SprintCheck::new,
+        PacketOrderCheck::new,
         MouseStepCheck::new
     );
 
