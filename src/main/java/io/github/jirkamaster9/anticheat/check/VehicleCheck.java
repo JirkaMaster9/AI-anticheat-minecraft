@@ -13,7 +13,9 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundMoveVehiclePacket;
+import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket;
@@ -40,6 +42,7 @@ import net.minecraft.world.entity.monster.Strider;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.item.FoodOnAStickItem;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -164,8 +167,18 @@ final class VehicleCheck extends Check {
             case ClientboundTeleportEntityPacket teleport when teleport.id() == root.getId() -> this.teleportId = id;
             case ClientboundMoveVehiclePacket move when this.corrections.size() < 200 ->
                 this.corrections.add(new Correction(id, move.position()));
+            case ClientboundBlockUpdatePacket update -> this.blockSent(id, update.getPos(), update.getBlockState());
+            case ClientboundSectionBlocksUpdatePacket update when this.lastFluid ->
+                update.runUpdates((pos, state) -> this.blockSent(id, pos, state));
             default -> {
             }
+        }
+    }
+
+    /** Until the client hears of it, it may go on swimming in water that is gone. */
+    private void blockSent(int id, BlockPos pos, BlockState state) {
+        if (this.lastFluid && state.getFluidState().isEmpty() && this.lastSwept.inflate(3).contains(Vec3.atCenterOf(pos))) {
+            this.drainedId = id;
         }
     }
 
@@ -355,8 +368,8 @@ final class VehicleCheck extends Check {
             this.drainedId = this.data.latency.nextId();
         }
         this.lastSwept = swept;
-        this.lastFluid = around.fluid;
         boolean drained = this.drainedId >= confirmed;
+        this.lastFluid = around.fluid || drained;
         around.fluid |= drained;
         boolean ghost = this.data.motion.nearRemovedBlock(swept);
         boolean movingSolid = this.nearMovingSolid(level, swept);

@@ -409,6 +409,19 @@ final class VehiclePlay {
             this.steer(60, 0, (client, player, tick) -> velocity(player, 0, 0.14, 0));
             this.summary();
         });
+        this.h.cheat("boat fly up while blocking", VEHICLE_FLY, () -> {
+            io.github.jirkamaster9.anticheat.AntiCheat.config().blockCheats = true;
+            this.ride("oak_boat", "0.5 -50 0.5", "");
+            this.steer(100, 0, (client, player, tick) -> velocity(player, 0, 0.14, 0));
+            this.summary();
+            io.github.jirkamaster9.anticheat.AntiCheat.config().blockCheats = false;
+            // Without blocking it climbs 100 * 0.1 blocks.
+            this.h.server(player -> {
+                if (player.getY() > -46) {
+                    throw new AssertionError("The boat got up to " + player.getY());
+                }
+            });
+        });
         this.h.cheat("boat slow glide", VEHICLE_FLY, () -> {
             this.ride("oak_boat", "0.5 -44 0.5", "");
             this.steer(60, 0, (client, player, tick) -> velocity(player, 0.2, -0.02, 0));
@@ -467,7 +480,10 @@ final class VehiclePlay {
         });
         this.h.cheat("nautilus speed", VEHICLE_SPEED, () -> {
             this.h.command("fill -16 -63 -16 16 -56 16 water");
-            this.ride("nautilus", "0.5 -59 0.5", horse);
+            this.ride("nautilus", "0.5 -59 0.5", SADDLE);
+            this.h.command("data modify entity @e[type=nautilus,limit=1] Owner set from entity @p UUID",
+                "item replace entity @e[type=nautilus,limit=1] saddle with saddle");
+            this.h.ticks(10 + 2 * lag());
             this.steer(80, 0, (client, player, tick) -> velocity(player, Math.sin(tick * 0.1) * 0.7, 0, Math.cos(tick * 0.1) * 0.7));
             this.summary();
         });
