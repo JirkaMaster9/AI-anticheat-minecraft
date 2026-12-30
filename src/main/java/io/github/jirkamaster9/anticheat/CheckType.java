@@ -23,6 +23,7 @@ public enum CheckType {
     INVENTORY_MOVE(Part.MODIFIED_CLIENT, "walks while clicking in a menu"),
     MENU_SPEED(Part.MODIFIED_CLIENT, "moves items faster than a cursor can travel"),
     BAD_PACKETS(Part.MODIFIED_CLIENT, "sends messages the game never sends"),
+    PACKET_ORDER(Part.MODIFIED_CLIENT, "sends messages in an impossible order"),
     PACKET_FLOOD(Part.MODIFIED_CLIENT, "floods the server with messages"),
 
     // Part 2: statistics about how people play. Evidence, not certainty.
