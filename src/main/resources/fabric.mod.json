@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "aianticheat",
+  "version": "${version}",
+  "name": "AI Anti-Cheat",
+  "description": "Server-side anti-cheat with machine-checked rules. Players install nothing.",
+  "authors": ["JirkaMaster9"],
+  "contact": {
+    "sources": "https://github.com/JirkaMaster9/AI-anticheat-minecraft"
+  },
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.jirkamaster9.anticheat.AntiCheat"]
+  },
+  "mixins": ["aianticheat.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=21"
+  }
+}

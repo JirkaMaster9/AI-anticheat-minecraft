@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "package": "io.github.jirkamaster9.anticheat.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ChunkDataMixin",
+    "CommandsMixin",
+    "CommonListenerMixin",
+    "ConnectionMixin",
+    "GameListenerMixin",
+    "MinecraftServerMixin",
+    "MovePacketAccessor",
+    "PacketUtilsMixin",
+    "ServerLevelMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

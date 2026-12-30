@@ -1,0 +1,48 @@
+package io.github.jirkamaster9.anticheat;
+
+/** Every check, in one of the two parts of the anti-cheat. */
+public enum CheckType {
+    // Part 1: things an unmodified client cannot do.
+    SPEED(Part.MODIFIED_CLIENT, "moves faster than the game allows"),
+    FLY(Part.MODIFIED_CLIENT, "rises or hovers against gravity"),
+    ELYTRA(Part.MODIFIED_CLIENT, "glides faster than the game allows"),
+    NO_SLOW(Part.MODIFIED_CLIENT, "keeps full speed while using an item"),
+    NO_FALL(Part.MODIFIED_CLIENT, "claims to be on the ground in the air"),
+    VELOCITY(Part.MODIFIED_CLIENT, "ignores knockback"),
+    TIMER(Part.MODIFIED_CLIENT, "runs the game faster than real time"),
+    VEHICLE(Part.MODIFIED_CLIENT, "moves a vehicle in an impossible way"),
+    SPRINT(Part.MODIFIED_CLIENT, "sprints without moving forward"),
+    REACH(Part.MODIFIED_CLIENT, "hits from too far away"),
+    HITBOX(Part.MODIFIED_CLIENT, "hits a target it is not looking at"),
+    WALL_HIT(Part.MODIFIED_CLIENT, "hits through solid blocks"),
+    KILL_AURA(Part.MODIFIED_CLIENT, "attacks in a way the game cannot"),
+    FAST_BREAK(Part.MODIFIED_CLIENT, "breaks blocks too fast"),
+    BLOCK_REACH(Part.MODIFIED_CLIENT, "uses blocks from too far away"),
+    BLOCK_AIM(Part.MODIFIED_CLIENT, "uses blocks it is not looking at"),
+    IMPOSSIBLE_PLACE(Part.MODIFIED_CLIENT, "places against air or a hidden face"),
+    INVENTORY_MOVE(Part.MODIFIED_CLIENT, "walks while clicking in a menu"),
+    BAD_PACKETS(Part.MODIFIED_CLIENT, "sends messages the game never sends"),
+    PACKET_FLOOD(Part.MODIFIED_CLIENT, "floods the server with messages"),
+
+    // Part 2: statistics about how people play. Evidence, not certainty.
+    CLICK_RATE(Part.HUMAN_INPUT, "clicks faster than a person can sustain"),
+    CLICK_RHYTHM(Part.HUMAN_INPUT, "clicks with a machine's rhythm"),
+    AIM_PRECISION(Part.HUMAN_INPUT, "aims with a machine's precision"),
+    AIM_SNAP(Part.HUMAN_INPUT, "snaps to targets and back");
+
+    public enum Part {
+        MODIFIED_CLIENT, HUMAN_INPUT
+    }
+
+    public final Part part;
+    public final String description;
+
+    CheckType(Part part, String description) {
+        this.part = part;
+        this.description = description;
+    }
+
+    public String id() {
+        return this.name().toLowerCase(java.util.Locale.ROOT);
+    }
+}
