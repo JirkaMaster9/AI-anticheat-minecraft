@@ -20,6 +20,7 @@ public enum CheckType {
     BLOCK_REACH(Part.MODIFIED_CLIENT, "uses blocks from too far away"),
     BLOCK_AIM(Part.MODIFIED_CLIENT, "uses blocks it is not looking at"),
     IMPOSSIBLE_PLACE(Part.MODIFIED_CLIENT, "places against air or a hidden face"),
+    USE_AND_DIG(Part.MODIFIED_CLIENT, "mines while eating or using an item"),
     INVENTORY_MOVE(Part.MODIFIED_CLIENT, "walks while clicking in a menu"),
     BAD_PACKETS(Part.MODIFIED_CLIENT, "sends messages the game never sends"),
     PACKET_FLOOD(Part.MODIFIED_CLIENT, "floods the server with messages"),
@@ -27,6 +28,9 @@ public enum CheckType {
     // Part 2: statistics about how people play. Evidence, not certainty.
     CLICK_RATE(Part.HUMAN_INPUT, "clicks faster than a person can sustain"),
     CLICK_RHYTHM(Part.HUMAN_INPUT, "clicks with a machine's rhythm"),
+    AUTO_TOTEM(Part.HUMAN_INPUT, "replaces used totems faster than a person can react"),
+    AUTO_ARMOR(Part.HUMAN_INPUT, "puts on armour faster than a person can click"),
+    AUTO_EAT(Part.HUMAN_INPUT, "switches to food and back with a machine's timing"),
     AIM_PRECISION(Part.HUMAN_INPUT, "aims with a machine's precision"),
     AIM_SNAP(Part.HUMAN_INPUT, "snaps to targets and back"),
     MOUSE_STEP(Part.HUMAN_INPUT, "turns by amounts its own mouse cannot make");

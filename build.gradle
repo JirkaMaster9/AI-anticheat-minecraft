@@ -51,6 +51,8 @@ processResources {
 // Options for the game tests: -Plag=<ticks each way>, -Ppart=legit|cheat, -Ponly=<name,name>,
 // -Pshards=<games side by side> -Pshard=<number of this one>
 tasks.named('runClientGameTest') {
+    // The test library waits for each packet to arrive at once. With simulated lag it gives up and stops the server.
+    systemProperty 'fabric.client.gametest.disableNetworkSynchronizer', 'true'
     ['lag', 'part', 'only', 'shard', 'shards'].each { option ->
         if (project.hasProperty(option)) {
             systemProperty "anticheat.${option}", project.property(option)

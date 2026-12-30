@@ -54,9 +54,11 @@ public final class PlayTest implements FabricClientGameTest {
                 if (!part.equals("cheat")) {
                     this.legitMovement();
                     this.legitActions();
+                    SwapTests.legit(this.h);
                 }
                 if (!part.equals("legit")) {
                     this.cheats();
+                    SwapTests.cheats(this.h);
                 }
                 Lag.set(0, 0);
                 this.h.finish();
