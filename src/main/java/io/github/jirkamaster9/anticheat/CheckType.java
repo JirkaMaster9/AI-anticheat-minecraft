@@ -25,6 +25,7 @@ public enum CheckType {
     TOWER(Part.MODIFIED_CLIENT, "builds upward faster than jumping allows"),
     INVENTORY_MOVE(Part.MODIFIED_CLIENT, "walks while clicking in a menu"),
     BAD_PACKETS(Part.MODIFIED_CLIENT, "sends messages the game never sends"),
+    PACKET_ORDER(Part.MODIFIED_CLIENT, "sends messages in an impossible order"),
     PACKET_FLOOD(Part.MODIFIED_CLIENT, "floods the server with messages"),
 
     // Part 2: statistics about how people play. Evidence, not certainty.
@@ -32,7 +33,8 @@ public enum CheckType {
     CLICK_RHYTHM(Part.HUMAN_INPUT, "clicks with a machine's rhythm"),
     AIM_PRECISION(Part.HUMAN_INPUT, "aims with a machine's precision"),
     AIM_SNAP(Part.HUMAN_INPUT, "snaps to targets and back"),
-    PLACE_SNAP(Part.HUMAN_INPUT, "snaps to place a block and back");
+    PLACE_SNAP(Part.HUMAN_INPUT, "snaps to place a block and back"),
+    MOUSE_STEP(Part.HUMAN_INPUT, "turns by amounts its own mouse cannot make");
 
     public enum Part {
         MODIFIED_CLIENT, HUMAN_INPUT

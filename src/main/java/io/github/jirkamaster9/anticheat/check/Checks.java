@@ -9,7 +9,9 @@ public final class Checks {
     private static final List<Function<PlayerData, Check>> ALL = List.of(
         SprintCheck::new,
         ScaffoldCheck::new,
-        TowerCheck::new
+        TowerCheck::new,
+        PacketOrderCheck::new,
+        MouseStepCheck::new
     );
 
     private Checks() {
