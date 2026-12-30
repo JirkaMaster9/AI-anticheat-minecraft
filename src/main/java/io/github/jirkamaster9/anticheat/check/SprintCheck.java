@@ -31,7 +31,7 @@ final class SprintCheck extends Check {
         ServerPlayer player = this.data.player();
         // Swimming, flying and vehicles have their own sprint rules.
         boolean sideways = player.isSprinting() && !this.forward && !player.isInWater()
-            && !player.isPassenger() && !player.getAbilities().flying && !player.isFallFlying();
+            && player.isAlive() && !player.isPassenger() && !player.getAbilities().flying && !player.isFallFlying();
         this.ticks = sideways ? this.ticks + 1 : 0;
         if (this.ticks >= LIMIT) {
             this.ticks = 0;
