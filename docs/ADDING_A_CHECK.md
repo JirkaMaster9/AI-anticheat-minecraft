@@ -27,6 +27,7 @@ A check has three parts. Each goes in its own new file, so several people can wo
   client has certainly seen the change. Until then it may or may not have.
 - `data.motion.position()` and `lastDistance()`: where the client says it is, and how far it moved last tick.
 - `EntityHistory.hull(entity, tick)`: the box around every place where the client may have drawn an entity.
+- `blocks(packet)`: override it to stop a move, attack, mining, block use or menu click.
 - `flag(type, weight, detail)`: adds points. It returns true when the settings ask to block the action.
 
 ## Rules for checks

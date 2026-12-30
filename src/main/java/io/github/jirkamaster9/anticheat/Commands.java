@@ -58,6 +58,16 @@ public final class Commands {
                 reply(context.getSource(), player.getScoreboardName() + (exempt ? " is no longer checked." : " is checked again."));
                 return 1;
             })))
+            .then(literal("debug").executes(context -> {
+                try {
+                    boolean on = AntiCheat.toggleDebug();
+                    reply(context.getSource(), on ? "Debug is on: everyone sees every flag." : "Debug is off: only staff see alerts.");
+                    return 1;
+                } catch (IOException e) {
+                    context.getSource().sendFailure(Component.literal("[AC] " + e.getMessage()));
+                    return 0;
+                }
+            }))
             .then(literal("reload").executes(context -> {
                 try {
                     AntiCheat.reload();
