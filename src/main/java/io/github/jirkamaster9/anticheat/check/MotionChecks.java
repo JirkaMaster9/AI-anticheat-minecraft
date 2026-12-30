@@ -71,6 +71,7 @@ public final class MotionChecks {
     private double lastFriction = MotionRules.DRAG_H;
     private boolean velocityLost;
     private double deepestFall;
+    private int lastPush = -1000;
     private int freeUntil;
     private int unloadedUntil;
     private int sprintUntil;
@@ -94,7 +95,9 @@ public final class MotionChecks {
     }
 
     public Vec3 position() {
-        return this.position == null ? this.data.player().position() : this.position;
+        // The client of a passenger sends only its view direction.
+        ServerPlayer player = this.data.player();
+        return this.position == null || player.isPassenger() ? player.position() : this.position;
     }
 
     /** How far the player moved in the last client tick. */
@@ -102,9 +105,27 @@ public final class MotionChecks {
         return this.lastDelta.length();
     }
 
+    /** The last client tick in which a velocity from the server may have changed the movement. */
+    public int lastPush() {
+        return this.lastPush;
+    }
+
     public boolean mayFly() {
         this.trimStates();
         return this.data.player().getAbilities().mayfly || this.states.stream().anyMatch(State::mayFly);
+    }
+
+    /** For debug mode. */
+    public String describe() {
+        ServerPlayer player = this.data.player();
+        Vec3 at = this.position();
+        return String.format(Locale.ROOT, "client at %.3f %.3f %.3f, last move %.3f %.3f %.3f, ground %s, friction %.3f, "
+                + "sprinting %s, sneaking %s, using item %d ticks, gliding %s, in water %s, velocities waiting %d, "
+                + "last knockback %d ticks ago, blocks just removed %d, speed %.3f",
+            at.x, at.y, at.z, this.lastDelta.x, this.lastDelta.y, this.lastDelta.z, this.ground, this.lastFriction,
+            player.isSprinting(), player.isShiftKeyDown(), this.usingTicks, player.isFallFlying(), player.isInWater(),
+            this.pushes.size(), this.data.clientTick - this.lastPush, this.removed.size(),
+            player.getAttributeValue(Attributes.MOVEMENT_SPEED));
     }
 
     // ---- What the server did ------------------------------------------------------------------------------------
@@ -235,6 +256,9 @@ public final class MotionChecks {
 
     /** @return true when the move should be undone */
     private boolean tick(Vec3 from, Vec3 to, boolean claimsGround, MovePacketAccessor packet) {
+        if (!this.pushes.isEmpty()) {
+            this.lastPush = this.data.clientTick;
+        }
         ServerPlayer player = this.data.player();
         ServerLevel level = player.level();
         int now = this.data.clientTick;
@@ -579,7 +603,8 @@ public final class MotionChecks {
         }
     }
 
-    private boolean nearRemovedBlock(AABB box) {
+    /** Whether a block that the client may still see was just removed under or around a box. */
+    public boolean nearRemovedBlock(AABB box) {
         if (this.removed.isEmpty()) {
             return false;
         }

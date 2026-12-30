@@ -55,6 +55,9 @@ final class PacketOrderCheck extends Check {
     private @Nullable Step furthest;
     private Pair owed = Pair.NONE;
     private boolean flagged;
+    /** What the settings said about this tick's report, and whether the newest message is part of it. */
+    private boolean mayBlock;
+    private boolean wrong;
 
     PacketOrderCheck(PlayerData data) {
         super(data);
@@ -69,6 +72,7 @@ final class PacketOrderCheck extends Check {
 
     @Override
     public void onPacket(Packet<?> packet) {
+        this.wrong = false;
         if (packet instanceof ServerboundClientTickEndPacket) {
             return;
         }
@@ -86,6 +90,12 @@ final class PacketOrderCheck extends Check {
             this.place = next;
             this.furthest = step;
         }
+    }
+
+    /** Runs right after {@link #onPacket} for the same message. Dropping a move would only put the player out of step. */
+    @Override
+    public boolean blocks(Packet<?> packet) {
+        return this.wrong && this.mayBlock && !(packet instanceof ServerboundMovePlayerPacket);
     }
 
     @Override
@@ -116,9 +126,10 @@ final class PacketOrderCheck extends Check {
 
     /** One wrong tick counts once, however many messages in it are out of order. */
     private void report(String detail) {
+        this.wrong = true;
         if (!this.flagged) {
             this.flagged = true;
-            this.flag(CheckType.PACKET_ORDER, 1, detail);
+            this.mayBlock = this.flag(CheckType.PACKET_ORDER, 1, detail);
         }
     }
 
