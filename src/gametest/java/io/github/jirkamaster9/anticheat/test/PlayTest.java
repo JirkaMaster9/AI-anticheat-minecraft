@@ -57,11 +57,13 @@ public final class PlayTest implements FabricClientGameTest {
                 if (!part.equals("cheat")) {
                     this.legitMovement();
                     this.legitActions();
+                    SwapTests.legit(this.h);
                     new MenuPlay(this.h).legit();
                     new VehiclePlay(this.h).legit();
                 }
                 if (!part.equals("legit")) {
                     this.cheats();
+                    SwapTests.cheats(this.h);
                     new MenuPlay(this.h).cheats();
                     new VehiclePlay(this.h).cheats();
                 }
@@ -429,6 +431,49 @@ public final class PlayTest implements FabricClientGameTest {
             this.h.hold(o -> o.keyUse);
             this.h.ticks(120);
         });
+        this.h.legit("bridge backwards without sneaking", () -> {
+            this.h.command("fill 0 -55 -25 0 -55 -25 stone", "give @p stone 64", "tp @p 0.5 -54 -24.5 180 82");
+            this.h.ticks(10);
+            this.h.hold(o -> o.keyDown);
+            this.h.ticks(100, (client, player, tick) -> {
+                player.setYRot(180 + this.random.nextFloat() * 2 - 1);
+                player.setXRot(81.5F + this.random.nextFloat());
+                clickUse(client, 2);
+            });
+        });
+        this.h.legit("bridge upward in jumps", () -> {
+            this.h.command("fill 0 -60 -10 0 -60 -10 stone", "give @p stone 64", "tp @p 0.5 -59 -9.5 180 80");
+            this.h.ticks(10);
+            this.h.hold(o -> o.keyJump);
+            this.h.ticks(100, (client, player, tick) -> {
+                player.setXRot(76 + this.random.nextFloat() * 8);
+                player.setDeltaMovement(0, player.getDeltaMovement().y, 0.03);
+                clickUse(client, 2);
+            });
+        });
+        this.h.legit("pillar up while looking around", () -> {
+            this.h.command("give @p stone 64", "tp @p 0.5 -60 0.5 0 90");
+            this.h.ticks(10);
+            this.h.hold(o -> o.keyJump);
+            this.h.ticks(120, (client, player, tick) -> {
+                player.setYRot(this.random.nextFloat() * 360);
+                player.setXRot(70 + this.random.nextFloat() * 20);
+                clickUse(client, 1);
+            });
+        });
+        this.h.legit("pillar up while being hit", () -> {
+            this.h.command("give @p stone 64", "tp @p 0.5 -60 0.5 0 90");
+            this.h.ticks(10);
+            this.h.hold(o -> o.keyJump);
+            for (int i = 0; i < 15; i++) {
+                // A hit in the air sends the server's own idea of the falling speed, which cuts the jump short.
+                this.h.server(player -> {
+                    player.setDeltaMovement(0, -0.0784, 0);
+                    player.hurtMarked = true;
+                });
+                this.h.ticks(7 + i % 4, (client, player, tick) -> clickUse(client, 1));
+            }
+        });
         this.h.legit("fight a moving zombie", () -> {
             this.h.command("give @p stone_axe", "effect give @p resistance 100 4 true",
                 "summon husk 0.5 -60 5 {attributes:[{id:\"max_health\",base:1000}],Health:1000f}");
@@ -689,6 +734,7 @@ public final class PlayTest implements FabricClientGameTest {
         });
         this.h.cheat("aim bot", AIM_PRECISION, () -> {
             this.h.command("summon husk 0.5 -60 2.5 {NoAI:1b,attributes:[{id:\"max_health\",base:1000}],Health:1000f}");
+            this.h.ticks(20);
             for (int i = 0; i < 60; i++) {
                 boolean right = i % 2 == 0;
                 this.h.hold(o -> right ? o.keyRight : o.keyLeft);
@@ -734,6 +780,35 @@ public final class PlayTest implements FabricClientGameTest {
                 this.h.ticks(2 + 2 * Integer.getInteger("anticheat.lag", 0));
             }
         });
+        this.h.cheat("scaffold without looking", PLACE_AIM, () -> this.scaffold((client, player, face) -> {
+            player.setXRot(30);
+            place(client, player, face);
+        }));
+        this.h.cheat("scaffold that snaps back", PLACE_SNAP, () -> {
+            // Two bridges, because the check counts in windows of 20 and an earlier situation may have started one.
+            for (int i = 0; i < 2; i++) {
+                this.scaffold((client, player, face) -> {
+                    look(player, face.getLocation());
+                    place(client, player, (BlockHitResult) player.pick(4.5, 1, false));
+                });
+            }
+        });
+        this.h.cheat("scaffold with two blocks a tick", MULTI_PLACE, () -> this.scaffold((client, player, face) -> {
+            place(client, player, face);
+            place(client, player, face.withPosition(face.getBlockPos().south()));
+        }));
+        this.h.cheat("fast tower", TOWER, () -> {
+            this.h.command("give @p stone 64", "tp @p 0.5 -60 0.5 0 90");
+            this.h.ticks(10);
+            this.h.ticks(80, (client, player, tick) -> {
+                if (tick % 4 == 0) {
+                    player.setDeltaMovement(0, 0.42, 0);
+                } else if (tick % 4 == 3) {
+                    place(client, player, (BlockHitResult) player.pick(4.5, 1, false));
+                    player.setDeltaMovement(0, -0.1, 0);
+                }
+            });
+        });
         this.h.cheat("break behind the back", BLOCK_AIM, () -> {
             this.h.command("fill -5 -60 -3 5 -57 -3 dirt");
             this.h.ticks(10);
@@ -756,6 +831,37 @@ public final class PlayTest implements FabricClientGameTest {
                 }
             });
         });
+    }
+
+    private interface Placer {
+        void place(Minecraft client, LocalPlayer player, BlockHitResult face);
+    }
+
+    /** Walks forward over nothing and calls the placer whenever a block is missing under the next step. */
+    private void scaffold(Placer placer) {
+        this.h.command("fill 0 -55 -24 0 -55 29 air", "fill 0 -55 -27 0 -55 -25 stone", "give @p stone 64", "tp @p 0.5 -54 -24.5 0 20");
+        this.h.ticks(10 + 4 * Integer.getInteger("anticheat.lag", 0));
+        this.h.hold(o -> o.keyUp);
+        this.h.ticks(180, (client, player, tick) -> {
+            player.setYRot(0);
+            player.setXRot(20);
+            BlockPos floor = BlockPos.containing(player.getX(), -55, player.getZ());
+            double past = player.getZ() - floor.getZ();
+            if (client.level.getBlockState(floor).isAir() && past > 0.03) {
+                placer.place(client, player, new BlockHitResult(new Vec3(floor.getX() + 0.5, -54.5, floor.getZ()), Direction.SOUTH, floor.north(), false));
+            }
+        });
+    }
+
+    private static void place(Minecraft client, LocalPlayer player, BlockHitResult hit) {
+        client.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, hit);
+    }
+
+    /** Clicks the use button, like a fast finger. */
+    private static void clickUse(Minecraft client, int times) {
+        for (int i = 0; i < times; i++) {
+            net.minecraft.client.KeyMapping.click(client.options.keyUse.getDefaultKey());
+        }
     }
 
     private void hit(int times, int pause, float turnAway) {

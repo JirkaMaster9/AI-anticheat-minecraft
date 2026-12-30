@@ -357,7 +357,7 @@ public final class MotionChecks {
             return false;
         }
 
-        Surroundings around = Surroundings.scan(level, fromBox, toBox, this.removed);
+        Surroundings around = this.around(fromBox, toBox);
         if (around.piston) {
             this.freeUntil = now + 5;
         }
@@ -651,12 +651,12 @@ public final class MotionChecks {
         }
     }
 
-    /** Changed blocks near the player that the client may still see. */
-    Iterable<OldBlock> oldBlocks() {
-        return this.removed;
+    /** The blocks around a movement, with those that the client may still see. */
+    Surroundings around(AABB from, AABB to) {
+        return Surroundings.scan(this.data.player().level(), from, to, this.removed);
     }
 
-    /** Whether more blocks changed than {@link #oldBlocks} holds, and the client may still see them. */
+    /** Whether more blocks changed than are remembered, and the client may still see them. */
     boolean manyBlocksChanged() {
         return this.manyChanges + 2 >= this.data.latency.confirmedId();
     }

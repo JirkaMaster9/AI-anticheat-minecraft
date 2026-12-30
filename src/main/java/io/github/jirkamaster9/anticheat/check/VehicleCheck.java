@@ -343,7 +343,7 @@ final class VehicleCheck extends Check {
             this.finish(delta, false, true, 1, false);
             return;
         }
-        Surroundings around = Surroundings.scan(level, fromBox, toBox, this.data.motion.oldBlocks());
+        Surroundings around = this.data.motion.around(fromBox, toBox);
         if (around.piston) {
             this.freeUntil = Math.max(this.freeUntil, now + 5);
         }
