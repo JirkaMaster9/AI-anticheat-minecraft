@@ -28,7 +28,8 @@ public enum CheckType {
     CLICK_RATE(Part.HUMAN_INPUT, "clicks faster than a person can sustain"),
     CLICK_RHYTHM(Part.HUMAN_INPUT, "clicks with a machine's rhythm"),
     AIM_PRECISION(Part.HUMAN_INPUT, "aims with a machine's precision"),
-    AIM_SNAP(Part.HUMAN_INPUT, "snaps to targets and back");
+    AIM_SNAP(Part.HUMAN_INPUT, "snaps to targets and back"),
+    MOUSE_STEP(Part.HUMAN_INPUT, "turns by amounts its own mouse cannot make");
 
     public enum Part {
         MODIFIED_CLIENT, HUMAN_INPUT
