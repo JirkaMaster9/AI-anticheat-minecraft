@@ -757,10 +757,15 @@ public final class PlayTest implements FabricClientGameTest {
             player.setXRot(30);
             place(client, player, face);
         }));
-        this.h.cheat("scaffold that snaps back", PLACE_SNAP, () -> this.scaffold((client, player, face) -> {
-            look(player, face.getLocation());
-            place(client, player, (BlockHitResult) player.pick(4.5, 1, false));
-        }));
+        this.h.cheat("scaffold that snaps back", PLACE_SNAP, () -> {
+            // Two bridges, because the check counts in windows of 20 and an earlier situation may have started one.
+            for (int i = 0; i < 2; i++) {
+                this.scaffold((client, player, face) -> {
+                    look(player, face.getLocation());
+                    place(client, player, (BlockHitResult) player.pick(4.5, 1, false));
+                });
+            }
+        });
         this.h.cheat("scaffold with two blocks a tick", MULTI_PLACE, () -> this.scaffold((client, player, face) -> {
             place(client, player, face);
             place(client, player, face.withPosition(face.getBlockPos().south()));
@@ -816,7 +821,7 @@ public final class PlayTest implements FabricClientGameTest {
 
     /** Walks forward over nothing and calls the placer whenever a block is missing under the next step. */
     private void scaffold(Placer placer) {
-        this.h.command("fill 0 -55 -27 0 -55 -25 stone", "give @p stone 64", "tp @p 0.5 -54 -24.5 0 20");
+        this.h.command("fill 0 -55 -24 0 -55 29 air", "fill 0 -55 -27 0 -55 -25 stone", "give @p stone 64", "tp @p 0.5 -54 -24.5 0 20");
         this.h.ticks(10 + 4 * Integer.getInteger("anticheat.lag", 0));
         this.h.hold(o -> o.keyUp);
         this.h.ticks(180, (client, player, tick) -> {
