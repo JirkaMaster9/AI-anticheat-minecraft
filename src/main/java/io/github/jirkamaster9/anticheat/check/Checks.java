@@ -10,6 +10,7 @@ public final class Checks {
         SprintCheck::new,
         ScaffoldCheck::new,
         TowerCheck::new,
+        MenuSpeedCheck::new,
         PacketOrderCheck::new,
         MouseStepCheck::new
     );
