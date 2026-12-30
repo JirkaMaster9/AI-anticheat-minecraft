@@ -49,9 +49,11 @@ processResources {
 }
 
 // Options for the game tests: -Plag=<ticks each way>, -Ppart=legit|cheat, -Ponly=<name,name>,
-// -Pshards=<games side by side> -Pshard=<number of this one>
+// -Pshards=<games side by side> -Pshard=<number of this one> -Pslot=<own port and folder>
 tasks.named('runClientGameTest') {
-    ['lag', 'part', 'only', 'shard', 'shards'].each { option ->
+    // It gives up when the machine is busy. Client and server still tick in turns without it.
+    systemProperty 'fabric.client.gametest.disableNetworkSynchronizer', 'true'
+    ['lag', 'part', 'only', 'shard', 'shards', 'slot'].each { option ->
         if (project.hasProperty(option)) {
             systemProperty "anticheat.${option}", project.property(option)
         }
@@ -64,8 +66,8 @@ jar {
 }
 
 loom.runs.configureEach {
-    if (name == 'clientGameTest' && project.hasProperty('shard')) {
-        runDir "build/run/clientGameTest${project.property('shard')}"
+    if (name == 'clientGameTest' && project.hasProperty('slot')) {
+        runDir "build/run/clientGameTest${project.property('slot')}"
     }
 }
 

@@ -17,10 +17,10 @@ abstract class ServerLevelMixin {
     @Inject(method = "sendBlockUpdated", at = @At("HEAD"))
     private void anticheat$changed(BlockPos pos, BlockState before, BlockState after, int flags, CallbackInfo ci) {
         ServerLevel level = (ServerLevel) (Object) this;
-        if (before.blocksMotion() && before != after) {
+        if (!before.isAir() && before != after) {
             for (ServerPlayer player : level.players()) {
                 if (player.connection != null) {
-                    PlayerData.of(player).motion.blockRemoved(pos);
+                    PlayerData.of(player).motion.blockChanged(pos, before);
                 }
             }
         }
