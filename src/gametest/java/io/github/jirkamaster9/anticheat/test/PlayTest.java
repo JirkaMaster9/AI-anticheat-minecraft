@@ -687,6 +687,7 @@ public final class PlayTest implements FabricClientGameTest {
         });
         this.h.cheat("aim bot", AIM_PRECISION, () -> {
             this.h.command("summon husk 0.5 -60 2.5 {NoAI:1b,attributes:[{id:\"max_health\",base:1000}],Health:1000f}");
+            this.h.ticks(20);
             for (int i = 0; i < 60; i++) {
                 boolean right = i % 2 == 0;
                 this.h.hold(o -> right ? o.keyRight : o.keyLeft);
