@@ -20,6 +20,9 @@ public enum CheckType {
     BLOCK_REACH(Part.MODIFIED_CLIENT, "uses blocks from too far away"),
     BLOCK_AIM(Part.MODIFIED_CLIENT, "uses blocks it is not looking at"),
     IMPOSSIBLE_PLACE(Part.MODIFIED_CLIENT, "places against air or a hidden face"),
+    PLACE_AIM(Part.MODIFIED_CLIENT, "clicks a point it is not looking at"),
+    MULTI_PLACE(Part.MODIFIED_CLIENT, "uses several blocks in one tick"),
+    TOWER(Part.MODIFIED_CLIENT, "builds upward faster than jumping allows"),
     INVENTORY_MOVE(Part.MODIFIED_CLIENT, "walks while clicking in a menu"),
     MENU_SPEED(Part.MODIFIED_CLIENT, "moves items faster than a cursor can travel"),
     BAD_PACKETS(Part.MODIFIED_CLIENT, "sends messages the game never sends"),
@@ -31,6 +34,7 @@ public enum CheckType {
     CLICK_RHYTHM(Part.HUMAN_INPUT, "clicks with a machine's rhythm"),
     AIM_PRECISION(Part.HUMAN_INPUT, "aims with a machine's precision"),
     AIM_SNAP(Part.HUMAN_INPUT, "snaps to targets and back"),
+    PLACE_SNAP(Part.HUMAN_INPUT, "snaps to place a block and back"),
     MENU_LEAP(Part.HUMAN_INPUT, "jumps between far menu slots too quickly"),
     MENU_RHYTHM(Part.HUMAN_INPUT, "clicks menu slots with a machine's rhythm"),
     MOUSE_STEP(Part.HUMAN_INPUT, "turns by amounts its own mouse cannot make");

@@ -8,6 +8,8 @@ import java.util.function.Function;
 public final class Checks {
     private static final List<Function<PlayerData, Check>> ALL = List.of(
         SprintCheck::new,
+        ScaffoldCheck::new,
+        TowerCheck::new,
         MenuSpeedCheck::new,
         PacketOrderCheck::new,
         MouseStepCheck::new

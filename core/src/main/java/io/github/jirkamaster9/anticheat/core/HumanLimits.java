@@ -11,6 +11,8 @@ public enum HumanLimits {
     AIM_PRECISION(40, 350, 9),
     /** The view jumps 40 degrees or more onto a target in the tick of a hit, then straight back. */
     AIM_SNAP(20, 100, 9),
+    /** The view jumps 40 degrees or more in the tick of a placement, then straight back. */
+    PLACE_SNAP(20, 100, 9),
     /** In a fight, a turn does not fit the mouse steps that the player shows before and after the fight. */
     MOUSE_STEP(40, 100, 9);
 
