@@ -38,7 +38,7 @@ public final class PlayTest implements FabricClientGameTest {
         properties.setProperty("view-distance", "5");
         properties.setProperty("allow-flight", "true");
         properties.setProperty("max-tick-time", "-1");
-        properties.setProperty("server-port", String.valueOf(25570 + Integer.getInteger("anticheat.shard", 0)));
+        properties.setProperty("server-port", String.valueOf(25570 + Integer.getInteger("anticheat.slot", 0)));
         int delay = Integer.getInteger("anticheat.lag", 0);
         try (TestDedicatedServerContext server = context.worldBuilder().createServer(properties)) {
             Latency.clock = () -> Lag.tick * 50_000_000L;
@@ -47,9 +47,11 @@ public final class PlayTest implements FabricClientGameTest {
                 connection.getClientWorld().waitForChunksDownload();
                 context.waitTicks(80);
                 Lag.set(delay, delay / 3);
-                context.getInput().resizeWindow(320, 240);
+                context.runOnClient(client -> client.noRender = true);
+                Lag.fast = true;
                 this.h = new Harness(context, server);
-                this.h.command("tick rate 1000", "gamerule advance_time false", "gamerule spawn_mobs false", "gamerule random_tick_speed 0");
+                this.h.command("gamerule advance_time false", "gamerule spawn_mobs false", "gamerule random_tick_speed 0");
+                this.h.command("tick rate 1000");
                 String part = System.getProperty("anticheat.part", "all");
                 if (!part.equals("cheat")) {
                     this.legitMovement();

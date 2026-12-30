@@ -5,6 +5,8 @@ import java.util.Random;
 /** Simulated network delay, counted in ticks and applied in both directions. */
 public final class Lag {
     public static volatile int tick;
+    /** Set once the player has joined. */
+    public static volatile boolean fast;
     private static volatile int delay;
     private static volatile int jitter;
     private static final Random RANDOM = new Random(7);
