@@ -33,6 +33,7 @@ import net.minecraft.world.phys.Vec3;
 /** Compares each client tick of movement with the most that the game's physics allow. */
 public final class MotionChecks {
     private static final DoubleArith M = DoubleArith.INSTANCE;
+    private static final double GLIDE_ERROR = 0.005;
 
     /** What the server knew about the player in one tick. The client may still be acting on any unconfirmed one. */
     private record State(int id, boolean free, boolean mayFly, boolean gliding, double speed, double step, double jump,
@@ -70,7 +71,9 @@ public final class MotionChecks {
     /** Friction that applied to the end of the last tick. */
     private double lastFriction = MotionRules.DRAG_H;
     private boolean velocityLost;
+    /** Fastest fall that the last two ticks can have ended with. The landing tick itself is cut short. */
     private double deepestFall;
+    private double fallBefore;
     private int lastPush = -1000;
     private int freeUntil;
     private int unloadedUntil;
@@ -81,6 +84,10 @@ public final class MotionChecks {
     private boolean movedThisTick;
     private boolean answersTeleport;
     private Vec3 lastSafe;
+    /** Where the client says it is while the server still waits for it to accept a teleport. */
+    private Vec3 clientPosition;
+    private int ticksBeforeTeleport;
+    private boolean relativeTeleport;
 
     private double flyBuffer;
     private double speedBuffer;
@@ -176,6 +183,8 @@ public final class MotionChecks {
     public void teleported(PositionMoveRotation change, Set<Relative> relatives) {
         // The new velocity is allowed on top of the old one. Which of the two applies does not matter for the bound.
         this.pushed(change.deltaMovement(), true);
+        boolean keepsOffset = relatives.contains(Relative.X) || relatives.contains(Relative.Y) || relatives.contains(Relative.Z);
+        this.relativeTeleport = keepsOffset;
         if (change.position().distanceToSqr(this.position()) > 32 * 32) {
             this.unloadedUntil = this.data.clientTick + 60;
         }
@@ -183,9 +192,10 @@ public final class MotionChecks {
 
     /** The client accepted a teleport. It answers at once with one extra position message. */
     public void teleportAccepted() {
+        // The client keeps standing on the ground in its own eyes, so its next tick is a normal walking tick.
         this.position = this.data.player().position();
+        this.clientPosition = null;
         this.answersTeleport = true;
-        this.ground = false;
         this.velocityLost = true;
         this.lastSafe = this.position;
     }
@@ -225,11 +235,13 @@ public final class MotionChecks {
             return true;
         }
         if (waitingForTeleport || !loaded) {
+            this.beforeTeleport(packet);
             this.position = null;
             this.movedThisTick = true;
             return false;
         }
         if (answer) {
+            this.answered(new Vec3(packet.getX(0), packet.getY(0), packet.getZ(0)));
             return false;
         }
         this.movedThisTick = true;
@@ -244,6 +256,31 @@ public final class MotionChecks {
             return true;
         }
         return false;
+    }
+
+    /** After a relative teleport the client is where its own movement took it, which is a little ahead of the server. */
+    private void answered(Vec3 at) {
+        double ahead = 1 + this.ticksBeforeTeleport;
+        if (this.relativeTeleport && this.position != null && at.distanceToSqr(this.position) < ahead * ahead) {
+            this.position = at;
+        }
+        this.ticksBeforeTeleport = 0;
+    }
+
+    /** The client plays on until the teleport reaches it, and can take its speed along. */
+    private void beforeTeleport(ServerboundMovePlayerPacket packet) {
+        this.ground = packet.isOnGround();
+        this.ticksBeforeTeleport++;
+        Vec3 from = this.clientPosition != null ? this.clientPosition : this.position;
+        if (!packet.hasPosition() || from == null) {
+            return;
+        }
+        this.clientPosition = new Vec3(packet.getX(0), packet.getY(0), packet.getZ(0));
+        double sprinting = 3.6 * this.data.player().getAttributeValue(Attributes.MOVEMENT_SPEED);
+        double h = Math.min(this.clientPosition.subtract(from).horizontalDistance(), sprinting);
+        if (Double.isFinite(h)) {
+            this.lastH = Math.max(this.lastH, h);
+        }
     }
 
     public void tickEnd() {
@@ -417,8 +454,8 @@ public final class MotionChecks {
             Vec3 glide = this.glide(this.lastDelta, smallestGravity);
             Vec3 start = this.glide(new Vec3(this.lastDelta.x, (prev - smallestGravity) * MotionRules.DRAG_Y, this.lastDelta.z),
                 smallestGravity);
-            double most = Math.max(glide.horizontalDistance(), start.horizontalDistance()) + 0.03;
-            double mostUp = Math.max(glide.y, start.y) + 0.03;
+            double most = Math.max(glide.horizontalDistance(), start.horizontalDistance()) + GLIDE_ERROR;
+            double mostUp = Math.max(glide.y, start.y) + GLIDE_ERROR;
             if (now < this.boostUntil) {
                 double total = Math.max(Math.max(glide.length(), start.length()), 1.75) + 0.1;
                 most = Math.max(most, total);
@@ -482,7 +519,9 @@ public final class MotionChecks {
         this.ground = grounded;
         this.lastFriction = friction;
         this.velocityLost = lost;
-        this.deepestFall = Math.min(this.deepestFall * 0.7, Math.min(delta.y, 0) * MotionRules.DRAG_Y - 0.08);
+        double fall = Math.min(delta.y, 0) * MotionRules.DRAG_Y - 0.08;
+        this.deepestFall = Math.min(fall, this.fallBefore);
+        this.fallBefore = fall;
         if (safe) {
             this.lastSafe = to;
         }
