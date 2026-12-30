@@ -13,9 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundMoveVehiclePacket;
-import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket;
@@ -42,7 +40,6 @@ import net.minecraft.world.entity.monster.Strider;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.item.FoodOnAStickItem;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -101,10 +98,7 @@ final class VehicleCheck extends Check {
     private double carry;
     /** Falling speed that the vehicle may have had when it hit the ground, for the last three ticks. A bounce returns it. */
     private final double[] falls = new double[3];
-    private AABB lastSwept;
     private boolean lastFluid;
-    /** Water or lava around the vehicle was just removed, and the client does not know before this ping. */
-    private int drainedId = Integer.MIN_VALUE;
     private boolean lastWet;
     private boolean splashed;
     /** Friction of the ground under the boat, 0 in the air, or -1 when the server cannot know it. */
@@ -167,18 +161,8 @@ final class VehicleCheck extends Check {
             case ClientboundTeleportEntityPacket teleport when teleport.id() == root.getId() -> this.teleportId = id;
             case ClientboundMoveVehiclePacket move when this.corrections.size() < 200 ->
                 this.corrections.add(new Correction(id, move.position()));
-            case ClientboundBlockUpdatePacket update -> this.blockSent(id, update.getPos(), update.getBlockState());
-            case ClientboundSectionBlocksUpdatePacket update when this.lastFluid ->
-                update.runUpdates((pos, state) -> this.blockSent(id, pos, state));
             default -> {
             }
-        }
-    }
-
-    /** Until the client hears of it, it may go on swimming in water that is gone. */
-    private void blockSent(int id, BlockPos pos, BlockState state) {
-        if (this.lastFluid && state.getFluidState().isEmpty() && this.lastSwept.inflate(3).contains(Vec3.atCenterOf(pos))) {
-            this.drainedId = id;
         }
     }
 
@@ -359,18 +343,15 @@ final class VehicleCheck extends Check {
             this.finish(delta, false, true, 1, false);
             return;
         }
-        Surroundings around = Surroundings.scan(level, fromBox, toBox);
+        Surroundings around = Surroundings.scan(level, fromBox, toBox, this.data.motion.oldBlocks());
         if (around.piston) {
             this.freeUntil = Math.max(this.freeUntil, now + 5);
         }
         AABB swept = fromBox.minmax(toBox);
-        if (this.lastFluid && !around.fluid && !Surroundings.scan(level, this.lastSwept, this.lastSwept).fluid) {
-            this.drainedId = this.data.latency.nextId();
-        }
-        this.lastSwept = swept;
-        boolean drained = this.drainedId >= confirmed;
-        this.lastFluid = around.fluid || drained;
-        around.fluid |= drained;
+        // Until the client hears that water is gone, it goes on swimming in it.
+        around.fluid |= this.lastFluid && this.data.motion.manyBlocksChanged();
+        this.lastFluid = around.fluid;
+        boolean drained = around.fluid && !Surroundings.scan(level, fromBox, toBox, List.of()).fluid;
         boolean ghost = this.data.motion.nearRemovedBlock(swept);
         boolean movingSolid = this.nearMovingSolid(level, swept);
         boolean supported = Surroundings.supported(this.vehicle, fromBox, toBox);

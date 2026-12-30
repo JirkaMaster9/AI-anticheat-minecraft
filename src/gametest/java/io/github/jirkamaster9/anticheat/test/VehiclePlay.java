@@ -438,6 +438,14 @@ final class VehiclePlay {
             this.steer(60, 12, faster(0.8));
             this.summary();
         });
+        this.h.cheat("boat hover after its water was removed", VEHICLE_FLY, () -> {
+            this.h.command("fill -4 -62 -4 4 -60 4 water");
+            this.ride("oak_boat", "0.5 -59 0.5", "");
+            this.steer(30, 0);
+            this.h.command("fill -4 -62 -4 4 -60 4 air");
+            this.steer(100, 0, (client, player, tick) -> velocity(player, 0, 0.02, 0));
+            this.summary();
+        });
         this.h.cheat("horse hover", VEHICLE_FLY, () -> {
             this.ride("horse", "0.5 -60 0.5", horse);
             this.steer(80, 0, (client, player, tick) -> velocity(player, 0, tick < 15 ? 0.3 : 0, 0));

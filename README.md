@@ -21,7 +21,7 @@ proves statements about them for all inputs. The proofs run on every push, and t
 - **Proved for human-input rules:** if people behave as assumed, a false alarm happens at most once in a billion
   windows. That people behave so cannot be proved.
 - **Only assumed:** that the formulas describe Mojang's code correctly. They were copied by hand from the 1.21.11 server.
-- **Not proved:** the code around the rules, such as reading blocks, and these checks: gliding, vehicles, no-fall,
+- **Not proved:** the code around the rules, such as reading blocks, and these checks: gliding, no-fall,
   knockback, sprint, wall hits, hitbox and packets. Testing covers those.
 
 No anti-cheat catches everything. A cheat that stays inside the limits of the normal game cannot be told apart by them.

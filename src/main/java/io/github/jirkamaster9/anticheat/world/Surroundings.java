@@ -20,7 +20,6 @@ public final class Surroundings {
     public boolean climbable;
     /** Cobweb, powder snow or berry bush: slows a move and then zeroes the velocity. */
     public boolean sticky;
-    public boolean cobweb;
     public boolean honey;
     /** Slime or bed: turns a fall into a bounce. */
     public boolean bouncy;
@@ -30,37 +29,51 @@ public final class Surroundings {
     public float leastSlippery = 1;
     public float bestJumpFactor;
 
+    /** A block that is gone or changed, which the client may still see. */
+    public record OldBlock(int id, BlockPos pos, BlockState state) {
+    }
+
     private Surroundings() {
     }
 
     /** Looks at every block that a box touches while it moves, with a small margin. */
-    public static Surroundings scan(ServerLevel level, AABB from, AABB to) {
+    public static Surroundings scan(ServerLevel level, AABB from, AABB to, Iterable<OldBlock> old) {
         Surroundings result = new Surroundings();
         AABB area = from.minmax(to).inflate(0.1);
         for (BlockPos pos : BlockPos.betweenClosed(
             Mth.floor(area.minX), Mth.floor(area.minY - 1), Mth.floor(area.minZ),
             Mth.floor(area.maxX), Mth.floor(area.maxY), Mth.floor(area.maxZ))) {
-            BlockState state = level.getBlockState(pos);
-            if (state.isAir()) {
-                continue;
-            }
-            Block block = state.getBlock();
-            boolean below = pos.getY() + 1 <= area.minY;
-            result.piston |= state.is(Blocks.MOVING_PISTON);
-            result.bouncy |= block == Blocks.SLIME_BLOCK || block instanceof BedBlock;
-            result.bubbles |= block == Blocks.BUBBLE_COLUMN;
-            result.shulkerBox |= block instanceof ShulkerBoxBlock;
-            if (below) {
-                continue;
-            }
-            result.fluid |= !state.getFluidState().isEmpty();
-            result.climbable |= state.is(BlockTags.CLIMBABLE) || block instanceof TrapDoorBlock;
-            result.cobweb |= block == Blocks.COBWEB;
-            result.sticky |= block == Blocks.COBWEB || block == Blocks.POWDER_SNOW || block == Blocks.SWEET_BERRY_BUSH;
-            result.honey |= block == Blocks.HONEY_BLOCK;
+            result.touch(level.getBlockState(pos), pos.getY() + 1 <= area.minY);
         }
         result.scanFloor(level, from);
+        for (OldBlock block : old) {
+            AABB box = new AABB(block.pos);
+            if (box.intersects(area.expandTowards(0, -1, 0))) {
+                result.touch(block.state, block.pos.getY() + 1 <= area.minY);
+            }
+            if (box.intersects(from.expandTowards(0, -0.500001, 0))) {
+                result.standOn(block.state.getBlock());
+            }
+        }
         return result;
+    }
+
+    private void touch(BlockState state, boolean below) {
+        if (state.isAir()) {
+            return;
+        }
+        Block block = state.getBlock();
+        this.piston |= state.is(Blocks.MOVING_PISTON);
+        this.bouncy |= block == Blocks.SLIME_BLOCK || block instanceof BedBlock;
+        this.bubbles |= block == Blocks.BUBBLE_COLUMN;
+        this.shulkerBox |= block instanceof ShulkerBoxBlock;
+        if (below) {
+            return;
+        }
+        this.fluid |= !state.getFluidState().isEmpty();
+        this.climbable |= state.is(BlockTags.CLIMBABLE) || block instanceof TrapDoorBlock;
+        this.sticky |= block == Blocks.COBWEB || block == Blocks.POWDER_SNOW || block == Blocks.SWEET_BERRY_BUSH;
+        this.honey |= block == Blocks.HONEY_BLOCK;
     }
 
     /** The game looks half a block down, or at the supporting block for fences and walls. */
@@ -68,11 +81,14 @@ public final class Surroundings {
         for (BlockPos pos : BlockPos.betweenClosed(
             Mth.floor(box.minX), Mth.floor(box.minY - 0.500001), Mth.floor(box.minZ),
             Mth.floor(box.maxX), Mth.floor(box.minY), Mth.floor(box.maxZ))) {
-            Block block = level.getBlockState(pos).getBlock();
-            this.mostSlippery = Math.max(this.mostSlippery, block.getFriction());
-            this.leastSlippery = Math.min(this.leastSlippery, block.getFriction());
-            this.bestJumpFactor = Math.max(this.bestJumpFactor, block.getJumpFactor());
+            this.standOn(level.getBlockState(pos).getBlock());
         }
+    }
+
+    private void standOn(Block block) {
+        this.mostSlippery = Math.max(this.mostSlippery, block.getFriction());
+        this.leastSlippery = Math.min(this.leastSlippery, block.getFriction());
+        this.bestJumpFactor = Math.max(this.bestJumpFactor, block.getJumpFactor());
     }
 
     /** A thin slice just under a box, stretched along its horizontal movement. */
