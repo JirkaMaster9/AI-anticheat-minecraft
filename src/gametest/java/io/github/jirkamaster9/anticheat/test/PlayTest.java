@@ -54,9 +54,11 @@ public final class PlayTest implements FabricClientGameTest {
                 if (!part.equals("cheat")) {
                     this.legitMovement();
                     this.legitActions();
+                    new VehiclePlay(this.h).legit();
                 }
                 if (!part.equals("legit")) {
                     this.cheats();
+                    new VehiclePlay(this.h).cheats();
                 }
                 Lag.set(0, 0);
                 this.h.finish();
@@ -680,15 +682,6 @@ public final class PlayTest implements FabricClientGameTest {
                 player.setYRot(player.getYRot() + 8);
                 if (tick % 5 == 0) {
                     client.gameMode.handleInventoryMouseClick(player.inventoryMenu.containerId, 36, 0, ClickType.PICKUP, player);
-                }
-            });
-        });
-        this.h.cheat("boat fly", VEHICLE, () -> {
-            this.h.command("summon oak_boat 0.5 -50 0.5", "ride @p mount @e[type=oak_boat,limit=1]");
-            this.h.ticks(5 + 2 * Integer.getInteger("anticheat.lag", 0));
-            this.h.ticks(80, (client, player, tick) -> {
-                if (player.getVehicle() != null) {
-                    player.getVehicle().setDeltaMovement(0, 0.1, 0);
                 }
             });
         });
