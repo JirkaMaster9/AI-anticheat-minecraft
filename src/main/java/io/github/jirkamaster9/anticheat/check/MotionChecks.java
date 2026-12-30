@@ -25,7 +25,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.item.component.UseEffects;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
@@ -95,7 +94,6 @@ public final class MotionChecks {
     private double glideBuffer;
     private double groundBuffer;
     private int pushMisses;
-    private int vehicleHover;
     /** So many blocks changed that they were not all remembered. */
     private int manyChanges = -1000;
 
@@ -658,9 +656,14 @@ public final class MotionChecks {
         return Surroundings.scan(this.data.player().level(), from, to, this.removed);
     }
 
+    /** Whether more blocks changed than are remembered, and the client may still see them. */
+    boolean manyBlocksChanged() {
+        return this.manyChanges + 2 >= this.data.latency.confirmedId();
+    }
+
     /** Whether a block that the client may still see was just removed under or around a box. */
     public boolean nearRemovedBlock(AABB box) {
-        if (this.manyChanges + 2 >= this.data.latency.confirmedId()) {
+        if (this.manyBlocksChanged()) {
             return true;
         }
         AABB area = box.inflate(0.3, 0, 0.3).expandTowards(0, -1.1, 0);
@@ -675,27 +678,5 @@ public final class MotionChecks {
     /** Boats, shulkers and similar can be stood on, and the client may show them somewhere else. */
     private boolean nearMovingSolid(ServerLevel level, AABB box) {
         return !level.getEntities(this.data.player(), box.inflate(1.5), e -> e.canBeCollidedWith(this.data.player())).isEmpty();
-    }
-
-    /** @return true when the move should be undone */
-    public boolean moveVehicle(Entity vehicle, Vec3 to) {
-        Vec3 delta = to.subtract(vehicle.position());
-        AABB box = vehicle.getBoundingBox();
-        ServerLevel level = this.data.player().level();
-        AABB below = box.move(delta).inflate(0.3, 0, 0.3).expandTowards(0, -1, 0);
-        boolean floats = !(vehicle instanceof net.minecraft.world.entity.LivingEntity living && living.hasEffect(MobEffects.LEVITATION))
-            && !vehicle.isFlyingVehicle() && !vehicle.isNoGravity() && !level.containsAnyLiquid(below)
-            && level.noCollision(vehicle, below);
-        this.vehicleHover = floats && delta.y >= -0.01 ? this.vehicleHover + 1 : 0;
-        boolean undo = false;
-        // The strongest horse rises for less than 25 ticks.
-        if (this.vehicleHover > 25) {
-            this.vehicleHover = 20;
-            undo = this.data.flag(CheckType.VEHICLE, 1, "hovered in a vehicle");
-        }
-        if (vehicle instanceof AbstractBoat && delta.horizontalDistance() > 4) {
-            undo |= this.data.flag(CheckType.VEHICLE, 1, String.format(Locale.ROOT, "boat moved %.1f in one tick", delta.horizontalDistance()));
-        }
-        return undo;
     }
 }

@@ -16,7 +16,8 @@ public final class Checks {
         TowerCheck::new,
         MenuSpeedCheck::new,
         PacketOrderCheck::new,
-        MouseStepCheck::new
+        MouseStepCheck::new,
+        VehicleCheck::new
     );
 
     private Checks() {

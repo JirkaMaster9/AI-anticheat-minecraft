@@ -3,13 +3,11 @@ package io.github.jirkamaster9.anticheat.mixin;
 import io.github.jirkamaster9.anticheat.PlayerData;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
-import net.minecraft.network.protocol.game.ClientboundMoveVehiclePacket;
 import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
 import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
-import net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerAbilitiesPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundSwingPacket;
@@ -79,16 +77,6 @@ abstract class GameListenerMixin implements PlayerData.Holder {
     @Inject(method = "handleClientTickEnd", at = @At(value = "INVOKE", target = ON_THREAD, shift = At.Shift.AFTER))
     private void anticheat$tickEnd(ServerboundClientTickEndPacket packet, CallbackInfo ci) {
         this.anticheat$data.clientTickEnd();
-    }
-
-    @Inject(method = "handleMoveVehicle", at = @At(value = "INVOKE", target = ON_THREAD, shift = At.Shift.AFTER), cancellable = true)
-    private void anticheat$moveVehicle(ServerboundMoveVehiclePacket packet, CallbackInfo ci) {
-        Entity vehicle = this.player.getRootVehicle();
-        if (vehicle != this.player && vehicle.getControllingPassenger() == this.player
-            && this.anticheat$data.motion.moveVehicle(vehicle, packet.position())) {
-            this.player.connection.send(ClientboundMoveVehiclePacket.fromEntity(vehicle));
-            ci.cancel();
-        }
     }
 
     @Inject(method = "handleInteract", at = @At(value = "INVOKE", target = ON_THREAD, shift = At.Shift.AFTER), cancellable = true)
