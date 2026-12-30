@@ -1,0 +1,31 @@
+package io.github.jirkamaster9.anticheat.core;
+
+/**
+ * The assumptions about people behind the human-input checks. Each one says: whatever happened before, a person's
+ * action looks machine-like with at most this chance. They are deliberately generous. They are not proved.
+ */
+public enum HumanLimits {
+    /** Two clicks in a row are the same number of client ticks apart as the two before them. */
+    CLICK_RHYTHM(200, 850, 9),
+    /** While the target moves, the crosshair is within 0.15 degrees of the target's exact centre line. */
+    AIM_PRECISION(40, 350, 9),
+    /** The view jumps 40 degrees or more onto a target in the tick of a hit, then straight back. */
+    AIM_SNAP(20, 100, 9);
+
+    /** Number of actions in one window. */
+    public final int window;
+    /** Assumed largest chance per action, in thousandths. */
+    public final int chancePerMille;
+    /** The false alarm limit per window is 10 to the power of minus this. */
+    public final int alarmExponent;
+
+    HumanLimits(int window, int chancePerMille, int alarmExponent) {
+        this.window = window;
+        this.chancePerMille = chancePerMille;
+        this.alarmExponent = alarmExponent;
+    }
+
+    public BinomialRule newRule() {
+        return new BinomialRule(this.window, this.chancePerMille, this.alarmExponent);
+    }
+}
