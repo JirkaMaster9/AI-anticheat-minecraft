@@ -23,12 +23,14 @@ public enum CheckType {
     INVENTORY_MOVE(Part.MODIFIED_CLIENT, "walks while clicking in a menu"),
     BAD_PACKETS(Part.MODIFIED_CLIENT, "sends messages the game never sends"),
     PACKET_FLOOD(Part.MODIFIED_CLIENT, "floods the server with messages"),
+    HELD_PACKETS(Part.MODIFIED_CLIENT, "holds back its own movement"),
 
     // Part 2: statistics about how people play. Evidence, not certainty.
     CLICK_RATE(Part.HUMAN_INPUT, "clicks faster than a person can sustain"),
     CLICK_RHYTHM(Part.HUMAN_INPUT, "clicks with a machine's rhythm"),
     AIM_PRECISION(Part.HUMAN_INPUT, "aims with a machine's precision"),
-    AIM_SNAP(Part.HUMAN_INPUT, "snaps to targets and back");
+    AIM_SNAP(Part.HUMAN_INPUT, "snaps to targets and back"),
+    FAKE_LAG(Part.HUMAN_INPUT, "lags just when a fight starts");
 
     public enum Part {
         MODIFIED_CLIENT, HUMAN_INPUT

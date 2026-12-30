@@ -23,6 +23,9 @@ proves statements about them for all inputs. The proofs run on every push, and t
 - **Only assumed:** that the formulas describe Mojang's code correctly. They were copied by hand from the 1.21.11 server.
 - **Not proved:** the code around the rules, such as reading blocks, and these checks: gliding, vehicles, no-fall,
   knockback, sprint, wall hits, hitbox and packets. Testing covers those.
+- **Fake lag:** a player who holds back movement but still answers the server is caught by proof, whatever the connection
+  is like, as long as their game handles one frame's pings within 175 ms. Holding back everything alike looks exactly
+  like a bad connection. There the only sign is lag that starts with fights, which is counted over 20 fights.
 
 No anti-cheat catches everything. A cheat that stays inside the limits of the normal game cannot be told apart by them.
 

@@ -10,7 +10,9 @@ public enum HumanLimits {
     /** While the target moves, the crosshair is within 0.15 degrees of the target's exact centre line. */
     AIM_PRECISION(40, 350, 9),
     /** The view jumps 40 degrees or more onto a target in the tick of a hit, then straight back. */
-    AIM_SNAP(20, 100, 9);
+    AIM_SNAP(20, 100, 9),
+    /** The delay at the start of a fight is well above all nine calm windows before it. See FightLagRule. */
+    FIGHT_LAG(20, 200, 9);
 
     /** Number of actions in one window. */
     public final int window;
