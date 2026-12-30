@@ -5,6 +5,7 @@ import io.github.jirkamaster9.anticheat.PlayerData;
 import io.github.jirkamaster9.anticheat.core.DoubleArith;
 import io.github.jirkamaster9.anticheat.core.TimerRule;
 import java.util.ArrayDeque;
+import java.util.function.LongSupplier;
 import net.minecraft.network.protocol.common.ClientboundPingPacket;
 
 /**
@@ -26,15 +27,18 @@ public final class Latency {
     private int confirmedId = FIRST_ID - 1;
     private int confirmedServerTick = -1;
     private double confirmedSentAt;
-    private double clock = Double.NEGATIVE_INFINITY;
+    private double clientClock = Double.NEGATIVE_INFINITY;
     private int ticksSincePong;
 
     public Latency(PlayerData data) {
         this.data = data;
     }
 
+    /** Nanoseconds. Replaced by the game tests, which do not run in real time. */
+    public static LongSupplier clock = System::nanoTime;
+
     private static double now() {
-        return System.nanoTime() / 1_000_000.0;
+        return clock.getAsLong() / 1_000_000.0;
     }
 
     void send(int serverTick) {
@@ -58,6 +62,11 @@ public final class Latency {
 
     public int confirmedServerTick() {
         return this.confirmedServerTick;
+    }
+
+    /** Pings sent but not answered. One per tick, so this is the delay in ticks. */
+    public int unanswered() {
+        return this.waiting.size();
     }
 
     public void pong(int id) {
@@ -88,11 +97,11 @@ public final class Latency {
             return;
         }
         double tickMs = Math.max(50, this.data.player().level().tickRateManager().millisecondsPerTick());
-        this.clock = TimerRule.advance(DoubleArith.INSTANCE, this.clock, tickMs, this.confirmedSentAt);
+        this.clientClock = TimerRule.advance(DoubleArith.INSTANCE, this.clientClock, tickMs, this.confirmedSentAt);
         double now = now();
-        if (TimerRule.tooFast(this.clock, now)) {
-            this.data.flag(CheckType.TIMER, 1, String.format("%.0f ms ahead of real time", this.clock - now));
-            this.clock = now;
+        if (TimerRule.tooFast(this.clientClock, now)) {
+            this.data.flag(CheckType.TIMER, 1, String.format("%.0f ms ahead of real time", this.clientClock - now));
+            this.clientClock = now;
         }
     }
 

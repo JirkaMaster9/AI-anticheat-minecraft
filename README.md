@@ -24,7 +24,7 @@ proves statements about them for all inputs. The proofs run on every push, and t
 - **Not proved:** the code around the rules, such as reading blocks, and these checks: gliding, vehicles, no-fall,
   knockback, sprint, wall hits, hitbox and packets. Testing covers those.
 - **Fake lag:** a player who holds back movement but still answers the server is caught by proof, whatever the connection
-  is like, as long as their game handles one frame's pings within 175 ms. Holding back everything alike looks exactly
+  is like, as long as their game handles one frame's pings within 250 ms. Holding back everything alike looks exactly
   like a bad connection. There the only sign is lag that starts with fights, which is counted over 20 fights.
 
 No anti-cheat catches everything. A cheat that stays inside the limits of the normal game cannot be told apart by them.
@@ -42,6 +42,8 @@ Java 21 is needed. The jar appears in `build/libs`. Put it in the server's `mods
 The first start creates `config/aianticheat.json`. After a change, run `/anticheat reload`.
 
 - `action`: `ALERT` (default), `KICK` or `BAN`. Each check can have its own `action`, `alertAt` and `punishAt`.
+- `debug`: for testing. Shows every single flag to everyone in chat, with the measured value, the limit, ping,
+  position, movement state and effects. Off by default. `/anticheat debug` switches it without a restart.
 - `blockCheats`: also undo impossible moves and ignore impossible hits. Off by default.
 - `hideOres`: send stone in place of buried ores. On by default.
 - `staffPermissionLevel`: who sees alerts and may use the command. 2 by default.
@@ -52,6 +54,7 @@ Alerts also go to `logs/anticheat.log`.
 
 - `/anticheat status <player>`: points per check
 - `/anticheat alerts`: turn alerts on or off for yourself
+- `/anticheat debug`: turn debug mode on or off
 - `/anticheat clear <player>`: remove a player's points
 - `/anticheat exempt <player>`: stop or resume checking a player, until the server restarts
 - `/anticheat reload`: read the settings again

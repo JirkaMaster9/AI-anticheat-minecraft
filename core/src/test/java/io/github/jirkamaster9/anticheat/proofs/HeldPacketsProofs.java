@@ -17,108 +17,71 @@ import org.junit.jupiter.api.Test;
  * Held packets theorems.
  *
  * <p>Model of an unmodified client, from {@code Minecraft.runTick}: a frame starts at time F. It first handles waiting
- * packets, answering pings, and then runs every tick that was due at F, but at most 10. Ticks beyond 10 are dropped.
- * After the frame the next due time u is in (F, F + L], where L is one tick length with 0.5 percent clock error.
- * Assumed: the pings handled in one frame are handled within 175 ms. Frames may take any time, so freezes are covered,
- * and the network may delay anything by any amount as long as it keeps the order, which TCP does.
- *
- * <p>Invariant: missing = 0, or missing * L <= P - u + 2L, where P is when the last counted ping was handled.
+ * packets, answering pings, and then runs the ticks that were due at F, at least one if any was due. After the frame the
+ * next due time is in (F, F + L], where L is one tick length. Assumed: the pings handled in one frame are handled within
+ * 250 ms, and the clocks of client and server differ by at most 0.5 percent. Frames may take any time, so freezes are
+ * covered, and the network may delay anything by any amount as long as it keeps the order, which TCP does.
  */
 class HeldPacketsProofs {
-    private static final double SHORTEST_TICK = 50 * HeldPacketsRule.CLOCK_RATE;
-
-    private static BoolExpr invariant(Prover p, ArithExpr<RealSort> missing, ArithExpr<RealSort> tick,
-        ArithExpr<RealSort> handled, ArithExpr<RealSort> due) {
-        return p.or(p.eq(missing, p.of(0)),
-            p.le(p.mul(missing, tick), p.add(p.sub(handled, due), p.mul(p.of(2), tick))));
-    }
-
     @Test
-    @DisplayName("Held packets: two counted answers were handled at least a tick apart, whatever the connection does")
-    void momentsAreApart() {
+    @DisplayName("Held packets: two counted answers come from different frames, a tick or more apart, whatever the connection does")
+    void momentsAreInDifferentFrames() {
         try (Prover p = new Prover()) {
             var tick = p.real("tick", 50, 100000);
+            var rate = p.of(HeldPacketsRule.CLOCK_RATE);
+            var handling = p.mul(p.of(HeldPacketsRule.HANDLING_MS), rate);
+            var frameA = p.real("frameA");
             var handledA = p.real("handledA");
             var arrivedA = p.real("arrivedA");
             var sentB = p.real("sentB");
             var handledB = p.real("handledB");
+            var frameB = p.real("frameB");
             // Nothing arrives before it is sent. No other assumption about the network.
-            p.assume(p.le(handledA, arrivedA));
-            p.assume(p.le(sentB, handledB));
+            p.assume(p.and(p.le(frameA, handledA), p.le(handledA, arrivedA)));
+            p.assume(p.and(p.le(sentB, handledB), p.le(handledB, p.add(frameB, handling))));
             p.assume(p.le(HeldPacketsRule.nextMoment(p, arrivedA, tick), sentB));
-            p.prove(p.le(p.add(handledA, p.mul(tick, p.of(HeldPacketsRule.CLOCK_RATE))), handledB));
+            p.prove(p.le(p.add(frameA, p.mul(tick, rate)), frameB));
         }
     }
 
     @Test
-    @DisplayName("Held packets: the invariant survives every answered ping")
-    void momentKeepsInvariant() {
-        try (Prover p = new Prover()) {
-            var tick = p.real("tick", SHORTEST_TICK, 100000);
-            var missing = p.real("missing", 0, 1000);
-            var before = p.real("handledBefore");
-            var due = p.real("due");
-            var frame = p.real("previousFrame");
-            var now = p.real("handledNow");
-            p.assume(invariant(p, missing, tick, before, due));
-            p.assume(p.le(p.add(before, tick), now));
-            p.assume(p.le(due, p.add(frame, tick)));
-            p.assume(p.le(frame, now));
-            p.prove(invariant(p, HeldPacketsRule.moment(p, missing), tick, now, due));
-        }
-    }
-
-    @Test
-    @DisplayName("Held packets: the invariant survives every tick")
-    void tickKeepsInvariant() {
-        try (Prover p = new Prover()) {
-            var tick = p.real("tick", SHORTEST_TICK, 100000);
-            var missing = p.real("missing", 0, 1000);
-            // The counter holds whole numbers.
-            p.assume(p.or(p.eq(missing, p.of(0)), p.le(p.of(1), missing)));
-            var handled = p.real("handled");
-            var due = p.real("due");
-            var nextDue = p.real("nextDue");
-            p.assume(invariant(p, missing, tick, handled, due));
-            p.assume(p.le(nextDue, p.add(due, tick)));
-            p.prove(invariant(p, HeldPacketsRule.tick(p, missing), tick, handled, nextDue));
-        }
-    }
-
-    @Test
-    @DisplayName("Held packets: after a freeze that drops ticks, nothing is missing")
-    void freezeResets() {
-        try (Prover p = new Prover()) {
-            ArithExpr<RealSort> missing = p.real("missing", 0, HeldPacketsRule.LIMIT);
-            for (int i = 0; i < 10; i++) {
-                missing = HeldPacketsRule.tick(p, missing);
-            }
-            p.prove(p.eq(missing, p.of(0)));
-        }
-    }
-
-    @Test
-    @DisplayName("Held packets: no unmodified client reaches the limit, on any connection and after any freeze")
+    @DisplayName("Held packets: by induction, no unmodified client reaches the limit, on any connection and after any freeze")
     void limitIsSound() {
         try (Prover p = new Prover()) {
-            var tick = p.real("tick", SHORTEST_TICK, 100000);
-            // End of the previous frame: all ticks due at its start have run.
-            var frame = p.real("previousFrame");
-            var handled = p.real("handled");
+            // Induction hypothesis: after the frame of a counted answer, at most one tick is missing.
+            var tick = p.real("tick", 50, 100000);
+            var frameA = p.real("frameA");
             var due = p.real("due");
-            var missing = p.real("missing", 0, 1000);
-            p.assume(invariant(p, missing, tick, handled, due));
-            p.assume(p.le(handled, p.add(frame, p.of(HeldPacketsRule.HANDLING_MS))));
-            p.assume(p.lt(frame, due));
-            // This frame counts n more moments, each a tick after the one before, before it runs its ticks.
-            var n = p.real("moments", 1, 1000);
-            p.assume(p.le(p.mul(p.sub(n, p.of(1)), tick), p.of(HeldPacketsRule.HANDLING_MS)));
-            p.prove(p.lt(p.add(missing, n), p.of(HeldPacketsRule.LIMIT)));
+            p.assume(p.and(p.lt(frameA, due), p.le(due, p.add(frameA, tick))));
+            var missing = p.real("missing", 0, 1);
+            var frameB = p.real("frameB");
+            // The theorem above.
+            p.assume(p.le(p.add(frameA, tick), frameB));
+            // So a tick was due by the next counted answer's frame. It ran in an earlier frame or at the end of this one.
+            BoolExpr ran = p.le(due, frameB);
+            var tickFirst = HeldPacketsRule.moment(p, HeldPacketsRule.tick(p, missing));
+            var answerFirst = HeldPacketsRule.moment(p, missing);
+            var limit = p.of(HeldPacketsRule.LIMIT);
+            p.prove(p.and(ran, p.lt(tickFirst, limit), p.lt(answerFirst, limit),
+                p.le(tickFirst, p.of(1)), p.le(HeldPacketsRule.tick(p, answerFirst), p.of(1))));
         }
     }
 
     @Test
-    @DisplayName("Held packets: answering pings while holding all ticks back is caught within 2.6 seconds at 100 ms ping")
+    @DisplayName("Held packets: more ticks never raise the count, so the case with the fewest ticks is the worst")
+    void ticksOnlyLower() {
+        try (Prover p = new Prover()) {
+            var low = p.real("low", 0, 1000);
+            var high = p.real("high", 0, 1000);
+            p.assume(p.le(low, high));
+            p.prove(p.and(p.le(HeldPacketsRule.tick(p, high), high),
+                p.le(HeldPacketsRule.tick(p, low), HeldPacketsRule.tick(p, high)),
+                p.le(HeldPacketsRule.moment(p, low), HeldPacketsRule.moment(p, high))));
+        }
+    }
+
+    @Test
+    @DisplayName("Held packets: answering pings while holding all ticks back is caught within 1.6 seconds at 100 ms ping")
     void holdIsCaught() {
         try (Prover p = new Prover()) {
             ArithExpr<RealSort> missing = p.real("missing", 0, 1000);
@@ -132,7 +95,7 @@ class HeldPacketsProofs {
                 time = p.add(HeldPacketsRule.nextMoment(p, time, p.of(50)), p.add(round, p.add(wait, read)));
                 missing = HeldPacketsRule.moment(p, missing);
             }
-            p.prove(p.and(p.le(p.of(HeldPacketsRule.LIMIT), missing), p.le(time, p.of(2600))));
+            p.prove(p.and(p.le(p.of(HeldPacketsRule.LIMIT), missing), p.le(time, p.of(1600))));
         }
     }
 
@@ -166,6 +129,7 @@ class HeldPacketsProofs {
         double freeze = random.nextDouble() * 0.02;
         double jitter = random.nextDouble() * 400;
         double base = random.nextDouble() * 300;
+        double slowness = random.nextDouble() * 80;
         double clientRate = 0.996 + random.nextDouble() * 0.008;
         ArrayDeque<double[]> down = new ArrayDeque<>();
         ArrayDeque<double[]> up = new ArrayDeque<>();
@@ -180,16 +144,19 @@ class HeldPacketsProofs {
             double serverTime = serverTick * 50;
             while (nextFrame <= serverTime) {
                 double frame = nextFrame;
-                while (!down.isEmpty() && down.peek()[0] <= frame) {
-                    lastUp = Math.max(lastUp, frame + base + random.nextDouble() * jitter);
+                // Handling takes time, and packets that arrive meanwhile are handled in the same frame.
+                double handled = frame;
+                while (!down.isEmpty() && down.peek()[0] <= handled && handled <= frame + HeldPacketsRule.HANDLING_MS) {
+                    lastUp = Math.max(lastUp, handled + base + random.nextDouble() * jitter);
                     up.add(new double[] {lastUp, down.poll()[1]});
+                    handled += random.nextDouble() * slowness;
                 }
                 for (int i = 0; due <= frame; i++, due += 50 * clientRate) {
                     if (i < 10 && !cheat) {
-                        up.add(new double[] {lastUp = Math.max(lastUp, frame + base), -1});
+                        up.add(new double[] {lastUp = Math.max(lastUp, handled + base), -1});
                     }
                 }
-                nextFrame += random.nextDouble() < freeze ? random.nextDouble() * 5000 : 2 + random.nextDouble() * 60;
+                nextFrame = handled + (random.nextDouble() < freeze ? random.nextDouble() * 5000 : 2 + random.nextDouble() * 60);
             }
             while (!up.isEmpty() && up.peek()[0] <= serverTime) {
                 double sent = up.poll()[1];

@@ -11,6 +11,8 @@ public enum HumanLimits {
     AIM_PRECISION(40, 350, 9),
     /** The view jumps 40 degrees or more onto a target in the tick of a hit, then straight back. */
     AIM_SNAP(20, 100, 9),
+    /** In a fight, a turn does not fit the mouse steps that the player shows before and after the fight. */
+    MOUSE_STEP(40, 100, 9),
     /** The delay at the start of a fight is well above all nine calm windows before it. See FightLagRule. */
     FIGHT_LAG(20, 200, 9);
 

@@ -46,15 +46,25 @@ public final class AntiCheat implements ModInitializer {
         return config;
     }
 
-    public static void reload() throws IOException {
-        config = Config.load(FabricLoader.getInstance().getConfigDir().resolve(ID + ".json"));
+    private static Path settingsFile() {
+        return FabricLoader.getInstance().getConfigDir().resolve(ID + ".json");
     }
 
-    public static boolean toggleAlerts(UUID staff) {
-        if (MUTED.remove(staff)) {
+    public static void reload() throws IOException {
+        config = Config.load(settingsFile());
+    }
+
+    public static boolean toggleDebug() throws IOException {
+        config.debug = !config.debug;
+        config.save(settingsFile());
+        return config.debug;
+    }
+
+    public static boolean toggleAlerts(UUID reader) {
+        if (MUTED.remove(reader)) {
             return true;
         }
-        MUTED.add(staff);
+        MUTED.add(reader);
         return false;
     }
 
@@ -88,13 +98,27 @@ public final class AntiCheat implements ModInitializer {
         Component message = Component.literal("[AC] ").withStyle(ChatFormatting.RED)
             .append(Component.literal(player.getScoreboardName() + " ").withStyle(ChatFormatting.YELLOW))
             .append(Component.literal(type.description).withStyle(ChatFormatting.WHITE))
-            .append(Component.literal(String.format(Locale.ROOT, " (%s, %.1f)", type.id(), points)).withStyle(ChatFormatting.GRAY));
-        MinecraftServer server = player.level().getServer();
-        for (ServerPlayer staff : server.getPlayerList().getPlayers()) {
-            if (hasLevel(staff, config.staffPermissionLevel) && !MUTED.contains(staff.getUUID())) {
-                staff.sendSystemMessage(message);
+            .append(Component.literal(String.format(Locale.ROOT, " (%s, %.1f points: %s)", type.id(), points, detail))
+                .withStyle(ChatFormatting.GRAY));
+        for (ServerPlayer reader : player.level().getServer().getPlayerList().getPlayers()) {
+            if (hasLevel(reader, config.staffPermissionLevel) && !MUTED.contains(reader.getUUID())) {
+                reader.sendSystemMessage(message);
             }
         }
+    }
+
+    /** Debug mode: every flag at once, with everything known about the moment. The log gets the longest version. */
+    static void debug(ServerPlayer player, CheckType type, double weight, double points, String detail, String state) {
+        MinecraftServer server = player.level().getServer();
+        String line = String.format(Locale.ROOT, "%s %s +%.2f = %.2f points: %s", player.getScoreboardName(), type.id(), weight, points, detail);
+        String surroundings = String.format(Locale.ROOT, "ping %d ms, server %.1f ms per tick, %s",
+            player.connection.latency(), server.getAverageTickTimeNanos() / 1e6, state);
+        LOGGER.warn("[debug] {} | {}", line, surroundings);
+        writeLog("debug", line + " | " + surroundings);
+        Component message = Component.literal("[AC debug] ").withStyle(ChatFormatting.LIGHT_PURPLE)
+            .append(Component.literal(line).withStyle(ChatFormatting.WHITE))
+            .append(Component.literal("\n  " + surroundings).withStyle(ChatFormatting.GRAY));
+        server.getPlayerList().getPlayers().forEach(reader -> reader.sendSystemMessage(message));
     }
 
     static void punish(ServerPlayer player, CheckType type) {

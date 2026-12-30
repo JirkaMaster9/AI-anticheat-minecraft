@@ -30,6 +30,7 @@ public enum CheckType {
     CLICK_RHYTHM(Part.HUMAN_INPUT, "clicks with a machine's rhythm"),
     AIM_PRECISION(Part.HUMAN_INPUT, "aims with a machine's precision"),
     AIM_SNAP(Part.HUMAN_INPUT, "snaps to targets and back"),
+    MOUSE_STEP(Part.HUMAN_INPUT, "turns by amounts its own mouse cannot make"),
     FAKE_LAG(Part.HUMAN_INPUT, "lags just when a fight starts");
 
     public enum Part {

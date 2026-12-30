@@ -49,6 +49,9 @@ abstract class CommonListenerMixin {
 
     @Unique
     private static void anticheat$inspect(PlayerData data, Packet<?> packet) {
+        if (!(packet instanceof BundlePacket<?>)) {
+            data.sent(packet);
+        }
         switch (packet) {
             case ClientboundSetEntityMotionPacket motion when motion.getId() == data.player().getId() ->
                 data.motion.pushed(motion.getMovement(), true);

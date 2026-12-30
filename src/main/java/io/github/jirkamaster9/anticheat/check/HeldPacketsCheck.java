@@ -37,7 +37,7 @@ final class HeldPacketsCheck extends Check {
     }
 
     private static double now() {
-        return System.nanoTime() / 1_000_000.0;
+        return Latency.clock.getAsLong() / 1_000_000.0;
     }
 
     @Override

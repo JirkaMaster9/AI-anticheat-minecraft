@@ -19,6 +19,18 @@ public abstract class Check {
     public void onPacket(Packet<?> packet) {
     }
 
+    /** Every packet to the client, just before it is sent. Bundles arrive here unpacked. */
+    public void onSend(Packet<?> packet) {
+    }
+
+    /**
+     * Asked before the game acts on a move, an attack or other use of an entity, mining, using a block, or a click in a
+     * menu. Return true to stop it, normally by passing on what {@link #flag} returned.
+     */
+    public boolean blocks(Packet<?> packet) {
+        return false;
+    }
+
     /** The client finished one of its ticks. This is the clock to use, because lag does not distort it. */
     public void onClientTickEnd() {
     }

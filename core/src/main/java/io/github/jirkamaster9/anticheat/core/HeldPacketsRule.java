@@ -7,17 +7,18 @@ package io.github.jirkamaster9.anticheat.core;
  * They only use what the client has sent and what it has left out in between.
  *
  * <p><b>Ticks.</b> A ping sent after the answer to an earlier ping arrived proves that the client handled the two at
- * different moments, however bad the connection is. When such moments are at least a tick apart, an unmodified client
- * also ran its ticks. {@code missing} counts proven moments minus finished ticks, and never drops below zero.
+ * different moments, however bad the connection is. When such moments are too far apart to fit into one frame, an
+ * unmodified client also ran a tick in between, because every frame ends with the ticks that are due. A freeze is one
+ * long frame, so it gives no moments. {@code missing} counts proven moments minus finished ticks, never below zero.
  *
  * <p><b>Positions.</b> A living player that is not riding or spectating through another entity sends its position at least
  * every 20 ticks, also when it stands still. Dead players do not, which testing with a real client showed.
  */
 public final class HeldPacketsRule {
-    /** Alarm at this many missing ticks. A client drops ticks only after running 10 at once, so 10 is also the most. */
-    public static final double LIMIT = 10;
-    /** Longest time in one frame between the first and the last ping it handles, for which the limit is proved. */
-    public static final double HANDLING_MS = 175;
+    /** Alarm at this many missing ticks. */
+    public static final double LIMIT = 3;
+    /** Assumed longest time in one frame between the first and the last ping that it handles. */
+    public static final double HANDLING_MS = 250;
     /** Tolerated clock error between client and server: 0.5 percent. */
     public static final double CLOCK_RATE = 1.005;
     /** An unmodified client sends its position when this many ticks have passed. */
@@ -30,7 +31,7 @@ public final class HeldPacketsRule {
 
     /** The earliest send time of a ping whose answer counts as a new moment. */
     public static <T> T nextMoment(Arith<T> m, T lastAnswerArrivedAt, T tickMs) {
-        return m.add(lastAnswerArrivedAt, m.mul(tickMs, m.of(CLOCK_RATE)));
+        return m.add(lastAnswerArrivedAt, m.mul(m.add(tickMs, m.of(HANDLING_MS)), m.of(CLOCK_RATE)));
     }
 
     public static <T> T moment(Arith<T> m, T missing) {

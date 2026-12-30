@@ -1,6 +1,5 @@
 package io.github.jirkamaster9.anticheat.check;
 
-import io.github.jirkamaster9.anticheat.AntiCheat;
 import io.github.jirkamaster9.anticheat.CheckType;
 import io.github.jirkamaster9.anticheat.PlayerData;
 import io.github.jirkamaster9.anticheat.core.BinomialRule;
@@ -24,6 +23,8 @@ final class FakeLagCheck extends Check {
     /** The fight's window starts this long before the first hit arrives. */
     private static final double LEAD_MS = 500;
     private static final double HISTORY_MS = LEAD_MS + FightLagRule.CALM_WINDOWS * SPACING_MS;
+    /** Lag may outlast the last hit of a fight by this much. It must not count as calm. */
+    private static final double AFTERMATH_MS = 5000;
     /** Answers get this long to arrive before the fight is judged. */
     private static final double JUDGE_AFTER_MS = 4500;
 
@@ -52,7 +53,7 @@ final class FakeLagCheck extends Check {
     }
 
     private static double now() {
-        return System.nanoTime() / 1_000_000.0;
+        return Latency.clock.getAsLong() / 1_000_000.0;
     }
 
     @Override
@@ -82,7 +83,7 @@ final class FakeLagCheck extends Check {
 
     private void attacked() {
         double now = now();
-        boolean first = now - this.lastHit > HISTORY_MS;
+        boolean first = now - this.lastHit > HISTORY_MS + AFTERMATH_MS;
         this.lastHit = now;
         if (first && !this.pings.isEmpty() && this.pings.peek().sentAt <= now - HISTORY_MS) {
             this.fight = now;
@@ -120,8 +121,6 @@ final class FakeLagCheck extends Check {
             calm[i] = this.delay(this.fight - LEAD_MS - (i + 1) * SPACING_MS, now);
         }
         double excess = FightLagRule.excess(DoubleArith.INSTANCE, this.delay(this.fight - LEAD_MS, now), calm);
-        AntiCheat.LOGGER.debug("{}: delay at the start of a fight is {} ms above the worst calm window",
-            this.body.getScoreboardName(), Math.round(excess));
         if (this.rule.record(FightLagRule.standsOut(excess))) {
             this.flag(CheckType.FAKE_LAG, 5, "at least " + this.rule.threshold() + " of " + HumanLimits.FIGHT_LAG.window
                 + " fights began with a jump in delay");
