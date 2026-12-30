@@ -1,6 +1,7 @@
 package io.github.jirkamaster9.anticheat.test;
 
 import static io.github.jirkamaster9.anticheat.CheckType.MENU_LEAP;
+import static io.github.jirkamaster9.anticheat.CheckType.MENU_OPEN;
 import static io.github.jirkamaster9.anticheat.CheckType.MENU_RHYTHM;
 import static io.github.jirkamaster9.anticheat.CheckType.MENU_SPEED;
 
@@ -41,6 +42,13 @@ final class MenuPlay {
 
     /** Puts down a double chest with one stack per slot and opens it with the use key. */
     private void open(java.util.function.IntFunction<ItemStack> items) {
+        this.h.ticks(10);
+        this.h.client((client, player, tick) -> {
+            if (client.screen != null) {
+                client.screen.onClose();
+            }
+        });
+        this.h.ticks(10);
         this.h.command("setblock 0 -60 2 chest[facing=north,type=left]", "setblock 1 -60 2 chest[facing=north,type=right]");
         this.h.server(player -> {
             BlockState state = player.level().getBlockState(CHEST);
@@ -121,6 +129,7 @@ final class MenuPlay {
     }
 
     void legit() {
+        this.legitOpen();
         this.h.legit("menu: shift click a chest empty", () -> {
             this.openDifferent();
             for (int slot = 0; slot < 36; slot++) {
@@ -166,7 +175,60 @@ final class MenuPlay {
         });
     }
 
+    /** Uses the item in hand, which needs no target. */
+    private void use() {
+        this.h.context.getInput().pressKey(o -> o.keyUse);
+        this.h.ticks(2);
+    }
+
+    void legitOpen() {
+        this.h.legit("menu: close it, then use things", () -> {
+            for (int i = 0; i < 5; i++) {
+                this.openDifferent();
+                this.h.client((client, player, tick) -> click(client, player, 3, ClickType.PICKUP));
+                this.h.client((client, player, tick) -> client.screen.onClose());
+                this.use();
+            }
+        });
+        this.h.legit("menu: the server closes it while the player clicks", () -> {
+            for (int i = 0; i < 5; i++) {
+                this.openDifferent();
+                this.h.server(player -> player.closeContainer());
+                for (int tick = 0; tick < 12; tick++) {
+                    this.h.client((client, player, t) -> {
+                        if (client.screen instanceof ContainerScreen) {
+                            click(client, player, 3, ClickType.PICKUP);
+                        }
+                    });
+                    this.h.context.getInput().pressKey(o -> o.keyUse);
+                }
+                this.h.client((client, player, tick) -> player.closeContainer());
+            }
+        });
+        this.h.legit("menu: die with it open, then use things", () -> {
+            this.h.command("gamerule immediate_respawn true");
+            for (int i = 0; i < 3; i++) {
+                this.openDifferent();
+                this.h.client((client, player, tick) -> click(client, player, 3, ClickType.PICKUP));
+                this.h.command("kill @p");
+                this.h.ticks(40);
+                this.h.command("tp @p 0.5 -60 0.5 0 0");
+                this.h.ticks(20);
+                this.use();
+            }
+        });
+    }
+
     void cheats() {
+        this.h.cheat("click in the inventory without opening it, then hit", MENU_OPEN, () -> {
+            this.h.command("give @p stone 64");
+            this.h.ticks(15);
+            for (int i = 0; i < 6; i++) {
+                this.h.client((client, player, tick) -> click(client, player, 20, ClickType.PICKUP));
+                this.h.ticks(3);
+                this.use();
+            }
+        });
         this.h.cheat("instant chest stealer", MENU_SPEED, () -> {
             this.openDifferent();
             this.h.client((client, player, tick) -> {

@@ -15,6 +15,7 @@ public final class Checks {
         ScaffoldCheck::new,
         TowerCheck::new,
         MenuSpeedCheck::new,
+        MenuOpenCheck::new,
         PacketOrderCheck::new,
         MouseStepCheck::new
     );
