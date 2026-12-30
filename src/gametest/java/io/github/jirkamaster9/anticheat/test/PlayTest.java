@@ -39,7 +39,7 @@ public final class PlayTest implements FabricClientGameTest {
         properties.setProperty("view-distance", "5");
         properties.setProperty("allow-flight", "true");
         properties.setProperty("max-tick-time", "-1");
-        properties.setProperty("server-port", String.valueOf(25570 + Integer.getInteger("anticheat.shard", 0)));
+        properties.setProperty("server-port", String.valueOf(25570 + Integer.getInteger("anticheat.slot", 0)));
         int delay = Integer.getInteger("anticheat.lag", 0);
         try (TestDedicatedServerContext server = context.worldBuilder().createServer(properties)) {
             Latency.clock = () -> Lag.tick * 50_000_000L;
@@ -48,9 +48,11 @@ public final class PlayTest implements FabricClientGameTest {
                 connection.getClientWorld().waitForChunksDownload();
                 context.waitTicks(80);
                 Lag.set(delay, delay / 3);
-                context.getInput().resizeWindow(320, 240);
+                context.runOnClient(client -> client.noRender = true);
+                Lag.fast = true;
                 this.h = new Harness(context, server);
-                this.h.command("tick rate 1000", "gamerule advance_time false", "gamerule spawn_mobs false", "gamerule random_tick_speed 0");
+                this.h.command("gamerule advance_time false", "gamerule spawn_mobs false", "gamerule random_tick_speed 0");
+                this.h.command("tick rate 1000", "anticheat debug");
                 String part = System.getProperty("anticheat.part", "all");
                 if (!part.equals("cheat")) {
                     this.legitMovement();
@@ -123,6 +125,18 @@ public final class PlayTest implements FabricClientGameTest {
             this.run();
             this.h.hold(o -> o.keyJump);
             this.h.ticks(110);
+        });
+        this.h.legit("teleported while running", () -> {
+            for (boolean jump : new boolean[] {false, true}) {
+                this.run();
+                if (jump) {
+                    this.h.hold(o -> o.keyJump);
+                }
+                for (int i = 0; i < 12; i++) {
+                    this.h.ticks(15 + i);
+                    this.h.command(i % 3 == 0 ? "execute as @p at @s run tp @s ~ ~ ~-5" : "tp @p 0.5 -60 0.5 0 0");
+                }
+            }
         });
         this.h.legit("low ceiling", () -> {
             this.h.command("fill -20 -58 -20 20 -58 20 stone");
@@ -620,7 +634,11 @@ public final class PlayTest implements FabricClientGameTest {
         });
         this.h.cheat("sprint backwards", SPRINT, () -> {
             this.h.hold(o -> o.keyDown);
-            this.h.ticks(80, (client, player, tick) -> player.setSprinting(true));
+            this.h.ticks(80, (client, player, tick) -> {
+                if (tick == 5) {
+                    send(client, new ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_SPRINTING));
+                }
+            });
         });
         this.h.cheat("elytra without falling", ELYTRA, () -> {
             this.h.command("item replace entity @p armor.chest with elytra", "tp @p 0.5 -45 0.5 0 0");
@@ -671,17 +689,19 @@ public final class PlayTest implements FabricClientGameTest {
         });
         this.h.cheat("aim bot", AIM_PRECISION, () -> {
             this.h.command("summon husk 0.5 -60 2.5 {NoAI:1b,attributes:[{id:\"max_health\",base:1000}],Health:1000f}");
-            this.h.hold(o -> o.keyRight);
-            this.h.ticks(300, (client, player, tick) -> {
-                Entity target = nearest(client);
-                if (target != null) {
+            for (int i = 0; i < 60; i++) {
+                boolean right = i % 2 == 0;
+                this.h.hold(o -> right ? o.keyRight : o.keyLeft);
+                this.h.ticks(6, (client, player, tick) -> {
+                    Entity target = nearest(client);
                     look(player, target.position().add(0, 1, 0));
-                    if (tick % 6 == 0) {
+                    if (tick == 3) {
                         client.gameMode.attack(player, target);
                         player.swing(InteractionHand.MAIN_HAND);
                     }
-                }
-            });
+                });
+                this.h.release(o -> right ? o.keyRight : o.keyLeft);
+            }
         });
         this.h.cheat("fast break", FAST_BREAK, () -> {
             this.h.command("fill -5 -60 2 5 -57 4 stone", "give @p iron_pickaxe");
