@@ -22,6 +22,7 @@ public enum CheckType {
     IMPOSSIBLE_PLACE(Part.MODIFIED_CLIENT, "places against air or a hidden face"),
     INVENTORY_MOVE(Part.MODIFIED_CLIENT, "walks while clicking in a menu"),
     MENU_SPEED(Part.MODIFIED_CLIENT, "moves items faster than a cursor can travel"),
+    MENU_OPEN(Part.MODIFIED_CLIENT, "acts in the world while a menu is open"),
     BAD_PACKETS(Part.MODIFIED_CLIENT, "sends messages the game never sends"),
     PACKET_ORDER(Part.MODIFIED_CLIENT, "sends messages in an impossible order"),
     PACKET_FLOOD(Part.MODIFIED_CLIENT, "floods the server with messages"),
