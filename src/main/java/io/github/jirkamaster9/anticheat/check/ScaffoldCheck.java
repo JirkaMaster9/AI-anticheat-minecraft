@@ -119,7 +119,7 @@ final class ScaffoldCheck extends Check {
             return;
         }
         AABB box = player.getDimensions(player.getPose()).makeBoundingBox(this.clickedFrom);
-        Surroundings around = Surroundings.scan(player.level(), box, box.inflate(1));
+        Surroundings around = this.data.motion.around(box, box.inflate(1));
         if (around.piston || around.shulkerBox) {
             // These move the player after the position was sent.
             return;

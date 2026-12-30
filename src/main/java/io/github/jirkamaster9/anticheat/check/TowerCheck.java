@@ -109,7 +109,7 @@ final class TowerCheck extends Check {
         }
         AABB from = player.getDimensions(Pose.STANDING).makeBoundingBox(this.lastPosition);
         AABB to = from.move(this.position.subtract(this.lastPosition));
-        Surroundings around = Surroundings.scan(player.level(), from, to);
+        Surroundings around = this.data.motion.around(from, to);
         if (around.fluid || around.bubbles || around.climbable || around.sticky || around.honey || around.bouncy
             || around.piston || around.shulkerBox) {
             return false;

@@ -359,7 +359,7 @@ public final class MotionChecks {
             return false;
         }
 
-        Surroundings around = Surroundings.scan(level, fromBox, toBox, this.removed);
+        Surroundings around = this.around(fromBox, toBox);
         if (around.piston) {
             this.freeUntil = now + 5;
         }
@@ -651,6 +651,11 @@ public final class MotionChecks {
                     "knocked %.2f up and %.2f along, moved %.2f and %.2f", push.velocity.y, length, push.bestUp, push.bestAlong));
             }
         }
+    }
+
+    /** The blocks around a movement, with those that the client may still see. */
+    Surroundings around(AABB from, AABB to) {
+        return Surroundings.scan(this.data.player().level(), from, to, this.removed);
     }
 
     /** Whether a block that the client may still see was just removed under or around a box. */
