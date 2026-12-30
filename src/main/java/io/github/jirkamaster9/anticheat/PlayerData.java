@@ -11,6 +11,7 @@ import io.github.jirkamaster9.anticheat.check.PacketChecks;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.server.level.ServerPlayer;
@@ -79,6 +80,20 @@ public final class PlayerData {
         this.checks.forEach(check -> check.onPacket(packet));
     }
 
+    /** Runs for every packet that the server thread sends to the client. */
+    public void sent(Packet<?> packet) {
+        this.checks.forEach(check -> check.onSend(packet));
+    }
+
+    /** Asks every check, so each one sees the packet even when an earlier one stops it. */
+    public boolean blocked(Packet<?> packet) {
+        boolean blocked = false;
+        for (Check check : this.checks) {
+            blocked |= check.blocks(packet);
+        }
+        return blocked;
+    }
+
     /** Runs when the client says that one of its ticks ended. */
     public void clientTickEnd() {
         this.motion.tickEnd();
@@ -111,8 +126,11 @@ public final class PlayerData {
         int i = type.ordinal();
         this.points[i] += weight;
         double now = this.points[i];
-        // One alert on the way in, then one per ten points, so staff chat stays readable.
-        if (now >= settings.alertAt && (this.alerted[i] == 0 || now >= this.alerted[i] + 10)) {
+        if (config.debug) {
+            AntiCheat.debug(this.player(), type, weight, now, detail, this.describe());
+        }
+        // One alert on the way in, then one per ten points, so staff chat stays readable. Debug mode already said it.
+        if (!config.debug && now >= settings.alertAt && (this.alerted[i] == 0 || now >= this.alerted[i] + 10)) {
             this.alerted[i] = now;
             AntiCheat.alert(this.player(), type, now, detail);
         }
@@ -123,6 +141,20 @@ public final class PlayerData {
             return true;
         }
         return config.blockCheats && type.part == CheckType.Part.MODIFIED_CLIENT;
+    }
+
+    /** The player's situation, for debug mode. */
+    private String describe() {
+        ServerPlayer player = this.player();
+        StringBuilder text = new StringBuilder(String.format(Locale.ROOT,
+            "client tick %d, pings waiting %d, server at %.2f %.2f %.2f in %s, look %.1f/%.1f, holds %s, %s",
+            this.clientTick, this.latency.unanswered(), player.getX(), player.getY(), player.getZ(),
+            player.level().dimension().identifier(), this.yaw, this.pitch, player.getMainHandItem(), this.motion.describe()));
+        player.getActiveEffects().forEach(effect -> text.append(", ").append(effect));
+        if (player.getVehicle() != null) {
+            text.append(", rides ").append(player.getVehicle().getType().toShortString());
+        }
+        return text.toString();
     }
 
     public Map<CheckType, Double> points() {

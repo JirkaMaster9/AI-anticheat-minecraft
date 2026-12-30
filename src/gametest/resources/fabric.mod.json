@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "aianticheat-test",
+  "version": "1",
+  "name": "AI Anti-Cheat game tests",
+  "environment": "client",
+  "mixins": ["aianticheat-test.mixins.json"],
+  "entrypoints": {
+    "fabric-client-gametest": ["io.github.jirkamaster9.anticheat.test.PlayTest"]
+  }
+}

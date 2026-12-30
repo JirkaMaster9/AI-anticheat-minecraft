@@ -30,6 +30,8 @@ public final class Config {
 
     /** The general action. ALERT only tells staff and never touches the player. */
     public Action action = Action.ALERT;
+    /** For testing: show every single flag to everyone at once, with the measured values and the limit. */
+    public boolean debug = false;
     /** Also undo impossible moves and ignore impossible hits. */
     public boolean blockCheats = false;
     /** How many points a player loses per minute of clean play. */
@@ -73,11 +75,15 @@ public final class Config {
             }
         }
         config.repair();
+        config.save(file);
+        return config;
+    }
+
+    public void save(Path file) throws IOException {
         Files.createDirectories(file.toAbsolutePath().getParent());
         try (Writer writer = Files.newBufferedWriter(file)) {
-            GSON.toJson(config, writer);
+            GSON.toJson(this, writer);
         }
-        return config;
     }
 
     private void repair() {

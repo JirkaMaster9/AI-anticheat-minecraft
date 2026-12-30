@@ -63,7 +63,8 @@ abstract class GameListenerMixin implements PlayerData.Holder {
 
     @Inject(method = "handleMovePlayer", at = @At(value = "INVOKE", target = ON_THREAD, shift = At.Shift.AFTER), cancellable = true)
     private void anticheat$move(ServerboundMovePlayerPacket packet, CallbackInfo ci) {
-        if (this.anticheat$data.motion.move(packet, this.awaitingPositionFromClient != null, this.hasClientLoaded())) {
+        if (this.anticheat$data.motion.move(packet, this.awaitingPositionFromClient != null, this.hasClientLoaded())
+            | this.anticheat$data.blocked(packet)) {
             ci.cancel();
         }
     }
@@ -97,6 +98,9 @@ abstract class GameListenerMixin implements PlayerData.Holder {
             return;
         }
         PlayerData data = this.anticheat$data;
+        if (data.blocked(packet)) {
+            ci.cancel();
+        }
         int tick = this.player.level().getServer().getTickCount();
         packet.dispatch(new ServerboundInteractPacket.Handler() {
             @Override
@@ -129,7 +133,7 @@ abstract class GameListenerMixin implements PlayerData.Holder {
     @Inject(method = "handlePlayerAction", at = @At(value = "INVOKE", target = ON_THREAD, shift = At.Shift.AFTER), cancellable = true)
     private void anticheat$action(ServerboundPlayerActionPacket packet, CallbackInfo ci) {
         PlayerData data = this.anticheat$data;
-        boolean block = switch (packet.getAction()) {
+        boolean block = data.blocked(packet) | switch (packet.getAction()) {
             case START_DESTROY_BLOCK -> data.blocks.startDig(packet.getPos());
             case STOP_DESTROY_BLOCK -> data.blocks.stopDig(packet.getPos());
             case ABORT_DESTROY_BLOCK -> {
@@ -157,8 +161,8 @@ abstract class GameListenerMixin implements PlayerData.Holder {
 
     @Inject(method = "handleUseItemOn", at = @At(value = "INVOKE", target = ON_THREAD, shift = At.Shift.AFTER), cancellable = true)
     private void anticheat$useOn(ServerboundUseItemOnPacket packet, CallbackInfo ci) {
-        if (this.hasClientLoaded()
-            && this.anticheat$data.blocks.useOn(packet.getHitResult(), this.player.getItemInHand(packet.getHand()))) {
+        if (this.hasClientLoaded() && (this.anticheat$data.blocked(packet)
+            | this.anticheat$data.blocks.useOn(packet.getHitResult(), this.player.getItemInHand(packet.getHand())))) {
             this.player.connection.ackBlockChangesUpTo(packet.getSequence());
             ci.cancel();
         }
@@ -176,7 +180,7 @@ abstract class GameListenerMixin implements PlayerData.Holder {
 
     @Inject(method = "handleContainerClick", at = @At(value = "INVOKE", target = ON_THREAD, shift = At.Shift.AFTER), cancellable = true)
     private void anticheat$menuClick(ServerboundContainerClickPacket packet, CallbackInfo ci) {
-        if (this.anticheat$data.packets.menuClick()) {
+        if (this.anticheat$data.packets.menuClick() | this.anticheat$data.blocked(packet)) {
             this.player.containerMenu.sendAllDataToRemote();
             ci.cancel();
         }
