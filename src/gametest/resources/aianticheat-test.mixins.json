@@ -2,7 +2,7 @@
   "required": true,
   "package": "io.github.jirkamaster9.anticheat.test.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["ClientLevelMixin", "EntityRenderDispatcherMixin", "GameRendererMixin", "MinecraftMixin", "PacketProcessorMixin", "ParticleEngineMixin"],
+  "mixins": ["ClientLevelMixin", "ClientListenerMixin", "EntityRenderDispatcherMixin", "GameRendererMixin", "MinecraftMixin", "PacketProcessorMixin", "ParticleEngineMixin"],
   "injectors": {
     "defaultRequire": 1
   }

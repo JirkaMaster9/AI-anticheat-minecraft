@@ -20,7 +20,9 @@ public enum HumanLimits {
     /** The view jumps 40 degrees or more in the tick of a placement, then straight back. */
     PLACE_SNAP(20, 100, 9),
     /** In a fight, a turn does not fit the mouse steps that the player shows before and after the fight. */
-    MOUSE_STEP(40, 100, 9);
+    MOUSE_STEP(40, 100, 9),
+    /** The delay at the start of a fight is well above all nine calm windows before it. See FightLagRule. */
+    FIGHT_LAG(20, 200, 9);
 
     /** Number of actions in one window. */
     public final int window;

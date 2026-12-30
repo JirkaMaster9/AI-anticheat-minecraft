@@ -62,6 +62,7 @@ public final class PlayTest implements FabricClientGameTest {
                 }
                 if (!part.equals("legit")) {
                     this.cheats();
+                    HeldTests.cheats(this.h);
                     SwapTests.cheats(this.h);
                     new MenuPlay(this.h).cheats();
                 }
@@ -325,6 +326,7 @@ public final class PlayTest implements FabricClientGameTest {
             this.h.client((client, player, tick) -> player.respawn());
             this.h.ticks(60);
         });
+        HeldTests.legit(this.h);
         this.h.legit("ground removed", () -> {
             this.h.command("fill -5 -55 -5 5 -55 5 stone", "tp @p 0.5 -54 0.5");
             this.h.hold(o -> o.keyJump);

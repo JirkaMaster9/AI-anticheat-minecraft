@@ -29,6 +29,7 @@ public enum CheckType {
     BAD_PACKETS(Part.MODIFIED_CLIENT, "sends messages the game never sends"),
     PACKET_ORDER(Part.MODIFIED_CLIENT, "sends messages in an impossible order"),
     PACKET_FLOOD(Part.MODIFIED_CLIENT, "floods the server with messages"),
+    HELD_PACKETS(Part.MODIFIED_CLIENT, "holds back its own movement"),
 
     // Part 2: statistics about how people play. Evidence, not certainty.
     CLICK_RATE(Part.HUMAN_INPUT, "clicks faster than a person can sustain"),
@@ -41,7 +42,8 @@ public enum CheckType {
     PLACE_SNAP(Part.HUMAN_INPUT, "snaps to place a block and back"),
     MENU_LEAP(Part.HUMAN_INPUT, "jumps between far menu slots too quickly"),
     MENU_RHYTHM(Part.HUMAN_INPUT, "clicks menu slots with a machine's rhythm"),
-    MOUSE_STEP(Part.HUMAN_INPUT, "turns by amounts its own mouse cannot make");
+    MOUSE_STEP(Part.HUMAN_INPUT, "turns by amounts its own mouse cannot make"),
+    FAKE_LAG(Part.HUMAN_INPUT, "lags just when a fight starts");
 
     public enum Part {
         MODIFIED_CLIENT, HUMAN_INPUT
