@@ -54,9 +54,11 @@ public final class PlayTest implements FabricClientGameTest {
                 if (!part.equals("cheat")) {
                     this.legitMovement();
                     this.legitActions();
+                    new MenuPlay(this.h).legit();
                 }
                 if (!part.equals("legit")) {
                     this.cheats();
+                    new MenuPlay(this.h).cheats();
                 }
                 Lag.set(0, 0);
                 this.h.finish();
@@ -64,7 +66,7 @@ public final class PlayTest implements FabricClientGameTest {
         }
     }
 
-    private static void look(LocalPlayer player, Vec3 at) {
+    static void look(LocalPlayer player, Vec3 at) {
         Vec3 d = at.subtract(player.getEyePosition());
         player.setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z)));
         player.setXRot((float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance())));

@@ -35,13 +35,14 @@ final class MenuSpeedCheck extends Check {
     private Slot lastSlot;
     private int lastTick;
     private int lastGap = -1;
+    private boolean block;
 
     MenuSpeedCheck(PlayerData data) {
         super(data);
     }
 
     private static double now() {
-        return System.nanoTime() / 1_000_000.0;
+        return Latency.clock.getAsLong() / 1_000_000.0;
     }
 
     @Override
@@ -63,7 +64,14 @@ final class MenuSpeedCheck extends Check {
         }
     }
 
+    /** The answer for the packet that {@link #onPacket} just looked at. */
+    @Override
+    public boolean blocks(Packet<?> packet) {
+        return packet instanceof ServerboundContainerClickPacket && this.block;
+    }
+
     private void click(ServerboundContainerClickPacket click) {
+        this.block = false;
         AbstractContainerMenu menu = this.data.player().containerMenu;
         int index = click.slotNum();
         // The game ignores these too. -999 is a click outside the menu.
@@ -110,7 +118,7 @@ final class MenuSpeedCheck extends Check {
         double now = now();
         this.earliest = MenuRule.earliest(DoubleArith.INSTANCE, this.earliest, this.frames.inputNotBefore());
         if (MenuRule.tooFast(this.earliest, now)) {
-            this.flag(CheckType.MENU_SPEED, 1,
+            this.block = this.flag(CheckType.MENU_SPEED, 1,
                 String.format(java.util.Locale.ROOT, "slots reached %.0f ms too early", this.earliest - now));
             this.earliest = now + MenuRule.FLICK_MS;
         }

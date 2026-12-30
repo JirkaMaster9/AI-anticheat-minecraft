@@ -5,8 +5,8 @@ use machine learning.
 
 ## Two parts
 
-- **Modified client:** things an unmodified game cannot do, such as flying, speed, extra reach, fast mining and
-  impossible packets.
+- **Modified client:** things an unmodified game cannot do, such as flying, speed, extra reach, fast mining,
+  emptying a chest at once and impossible packets.
 - **Human inputs:** whether clicks and aim could come from a person, such as clicking with a machine's rhythm.
 
 It also hides buried ores from everyone, so X-ray has nothing to show.
