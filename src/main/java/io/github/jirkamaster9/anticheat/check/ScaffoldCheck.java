@@ -39,6 +39,8 @@ final class ScaffoldCheck extends Check {
     /** The first block used in this client tick. */
     private BlockHitResult used;
     private boolean severalUsed;
+    /** Refuse further block use in this tick. */
+    private boolean block;
     /** View direction before a sudden turn that placed a block, until the next tick shows whether it turns back. */
     private Vec3 beforeSnap;
     private double aimBuffer;
@@ -58,13 +60,18 @@ final class ScaffoldCheck extends Check {
                 this.used = hit;
             } else if (!this.severalUsed && !same(this.used, hit)) {
                 this.severalUsed = true;
-                this.flag(CheckType.MULTI_PLACE, 3, "used two places in one tick");
+                this.block = this.flag(CheckType.MULTI_PLACE, 3, "used two places in one tick");
             }
             if (this.placed.size() < 20 && this.data.player().getItemInHand(use.getHand()).getItem() instanceof BlockItem) {
                 this.placed.add(hit);
                 this.clickedFrom = this.position;
             }
         }
+    }
+
+    @Override
+    public boolean blocks(Packet<?> packet) {
+        return this.block && packet instanceof ServerboundUseItemOnPacket;
     }
 
     private static boolean same(BlockHitResult a, BlockHitResult b) {
@@ -88,6 +95,7 @@ final class ScaffoldCheck extends Check {
         this.placed.clear();
         this.used = null;
         this.severalUsed = false;
+        this.block = false;
     }
 
     private void aim(ServerPlayer player, BlockHitResult hit, Vec3 look) {
