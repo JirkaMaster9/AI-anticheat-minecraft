@@ -17,6 +17,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -54,10 +55,12 @@ public final class PlayTest implements FabricClientGameTest {
                 if (!part.equals("cheat")) {
                     this.legitMovement();
                     this.legitActions();
+                    new MenuPlay(this.h).legit();
                     new VehiclePlay(this.h).legit();
                 }
                 if (!part.equals("legit")) {
                     this.cheats();
+                    new MenuPlay(this.h).cheats();
                     new VehiclePlay(this.h).cheats();
                 }
                 Lag.set(0, 0);
@@ -66,7 +69,7 @@ public final class PlayTest implements FabricClientGameTest {
         }
     }
 
-    private static void look(LocalPlayer player, Vec3 at) {
+    static void look(LocalPlayer player, Vec3 at) {
         Vec3 d = at.subtract(player.getEyePosition());
         player.setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z)));
         player.setXRot((float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance())));
@@ -464,6 +467,19 @@ public final class PlayTest implements FabricClientGameTest {
                 this.h.ticks(35);
             }
         });
+        this.h.legit("many keys in one tick", () -> {
+            this.h.command("give @p stone 64", "give @p iron_spear", "give @p bow", "give @p arrow 64", "give @p bread 64",
+                "effect give @p resistance 100 4 true");
+            this.h.ticks(10);
+            this.h.ticks(200, (client, player, tick) -> {
+                net.minecraft.client.KeyMapping[] keys = {client.options.keyAttack, client.options.keyUse, client.options.keySwapOffhand,
+                    client.options.keyPickItem, client.options.keyHotbarSlots[this.random.nextInt(5)]};
+                for (int i = this.random.nextInt(6); i > 0; i--) {
+                    net.minecraft.client.KeyMapping.click(keys[this.random.nextInt(keys.length)].getDefaultKey());
+                }
+                player.setXRot(60 + this.random.nextFloat() * 20);
+            });
+        });
     }
 
     private static void send(Minecraft client, net.minecraft.network.protocol.Packet<?> packet) {
@@ -476,6 +492,41 @@ public final class PlayTest implements FabricClientGameTest {
     }
 
     private void cheats() {
+        String cow = "summon cow 0.5 -60 2.5 {NoAI:1b,attributes:[{id:\"max_health\",base:1000}],Health:1000f}";
+        this.h.cheat("move, then hit in the same tick", PACKET_ORDER, () -> {
+            this.h.command(cow);
+            this.h.ticks(20);
+            this.h.ticks(60, (client, player, tick) -> {
+                look(player, nearest(client).getBoundingBox().getCenter());
+                if (tick % 10 == 0) {
+                    send(client, new ServerboundMovePlayerPacket.Pos(player.position(), true, false));
+                    client.gameMode.attack(player, nearest(client));
+                    player.swing(InteractionHand.MAIN_HAND);
+                }
+            });
+        });
+        this.h.cheat("switch slot, hit and switch back", PACKET_ORDER, () -> {
+            this.h.command(cow, "give @p stone", "give @p diamond_sword");
+            this.h.ticks(20);
+            this.h.ticks(60, (client, player, tick) -> {
+                look(player, nearest(client).getBoundingBox().getCenter());
+                if (tick % 10 == 0) {
+                    player.getInventory().setSelectedSlot(1);
+                    client.gameMode.attack(player, nearest(client));
+                    player.swing(InteractionHand.MAIN_HAND);
+                    player.getInventory().setSelectedSlot(0);
+                }
+            });
+        });
+        this.h.cheat("sprint reset in one tick", PACKET_ORDER, () -> {
+            this.run();
+            this.h.ticks(60, (client, player, tick) -> {
+                if (tick > 10 && tick % 8 == 0) {
+                    send(client, new ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.STOP_SPRINTING));
+                    send(client, new ServerboundPlayerCommandPacket(player, ServerboundPlayerCommandPacket.Action.START_SPRINTING));
+                }
+            });
+        });
         this.h.cheat("hover", FLY, () -> {
             this.h.command("tp @p 0.5 -50 0.5");
             this.h.ticks(12);
