@@ -22,6 +22,7 @@ public enum CheckType {
     IMPOSSIBLE_PLACE(Part.MODIFIED_CLIENT, "places against air or a hidden face"),
     INVENTORY_MOVE(Part.MODIFIED_CLIENT, "walks while clicking in a menu"),
     BAD_PACKETS(Part.MODIFIED_CLIENT, "sends messages the game never sends"),
+    PACKET_ORDER(Part.MODIFIED_CLIENT, "sends messages in an impossible order"),
     PACKET_FLOOD(Part.MODIFIED_CLIENT, "floods the server with messages"),
 
     // Part 2: statistics about how people play. Evidence, not certainty.
