@@ -22,6 +22,7 @@ public enum CheckType {
     IMPOSSIBLE_PLACE(Part.MODIFIED_CLIENT, "places against air or a hidden face"),
     USE_AND_DIG(Part.MODIFIED_CLIENT, "mines while eating or using an item"),
     INVENTORY_MOVE(Part.MODIFIED_CLIENT, "walks while clicking in a menu"),
+    MENU_SPEED(Part.MODIFIED_CLIENT, "moves items faster than a cursor can travel"),
     BAD_PACKETS(Part.MODIFIED_CLIENT, "sends messages the game never sends"),
     PACKET_ORDER(Part.MODIFIED_CLIENT, "sends messages in an impossible order"),
     PACKET_FLOOD(Part.MODIFIED_CLIENT, "floods the server with messages"),
@@ -34,6 +35,8 @@ public enum CheckType {
     AUTO_EAT(Part.HUMAN_INPUT, "switches to food and back with a machine's timing"),
     AIM_PRECISION(Part.HUMAN_INPUT, "aims with a machine's precision"),
     AIM_SNAP(Part.HUMAN_INPUT, "snaps to targets and back"),
+    MENU_LEAP(Part.HUMAN_INPUT, "jumps between far menu slots too quickly"),
+    MENU_RHYTHM(Part.HUMAN_INPUT, "clicks menu slots with a machine's rhythm"),
     MOUSE_STEP(Part.HUMAN_INPUT, "turns by amounts its own mouse cannot make");
 
     public enum Part {
